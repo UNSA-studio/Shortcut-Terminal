@@ -307,7 +307,66 @@ public final class ArgCameraController {
             int bright = (int) (255 * (1.0 - dist / SONAR_RANGE));
             gg.fill(bx, by, bx + 2, by + 2, (bright << 24) | 0x40FF40);
         }
+
+        // ---- entity blips: green = friendly, purple = neutral, red = enemy -------------
+        drawEntityBlips(gg, cx, cy, r, scout);
+
         gg.drawCenteredString(mc.font, "SONAR", cx, cy - r - 12, 0x7CE8FF);
+    }
+
+    /**
+     * Entity blips with faction colours:
+     * <ul>
+     *   <li><b>green</b>  — friendly (players, tamed animals, same-team).</li>
+     *   <li><b>purple</b> — neutral (passive mobs, villagers, creatures not hostile).</li>
+     *   <li><b>red</b>    — hostile ({@link net.minecraft.world.entity.monster.Enemy}).</li>
+     * </ul>
+     * Blips are culled when a wall is between the scout and the entity: the sonar ran a full
+     * 360° wall scan first, so we simply test a line-of-sight ray per entity.
+     */
+    private static void drawEntityBlips(net.minecraft.client.gui.GuiGraphics gg,
+                                        int cx, int cy, int r, ScoutEntity scout) {
+        var box = scout.getBoundingBox().inflate(SONAR_RANGE);
+        for (var e : scout.level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                ent -> ent != scout)) {
+            double dx = e.getX() - scout.getX();
+            double dz = e.getZ() - scout.getZ();
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist > SONAR_RANGE || dist < 0.5) continue;
+            // line-of-sight: is a wall in the way?
+            Vec3 from = scout.getEyePosition();
+            Vec3 to = e.getEyePosition();
+            ClipContext ctx = new ClipContext(from, to,
+                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, scout);
+            HitResult los = scout.level().clip(ctx);
+            if (los.getType() == HitResult.Type.BLOCK) continue; // hidden behind a wall
+
+            // faction: hostile / friendly / neutral
+            int col;
+            if (e instanceof net.minecraft.world.entity.monster.Enemy) {
+                col = 0xCCFF3B3B; // red — hostile
+            } else if (isFriendly(e, scout)) {
+                col = 0xCC33FF4A; // green — friendly
+            } else {
+                col = 0xCCB23BFF; // purple — neutral
+            }
+
+            // relative bearing inside the sonar frame (hull heading = up)
+            double ang = Math.toDegrees(Math.atan2(dx, dz)) - scout.getYRot();
+            double rad = Math.toRadians(ang);
+            double rr = dist / SONAR_RANGE * r;
+            int bx = cx + (int) Math.round(Math.sin(rad) * rr);
+            int by = cy - (int) Math.round(Math.cos(rad) * rr);
+            gg.fill(bx - 1, by - 1, bx + 2, by + 2, col);
+        }
+    }
+
+    /** Friendly: the local player, other players, tamed/provoked-safe mobs, same-team. */
+    private static boolean isFriendly(net.minecraft.world.entity.LivingEntity e, ScoutEntity scout) {
+        if (e instanceof net.minecraft.world.entity.player.Player) return true;
+        if (e.isAlliedTo(scout)) return true;
+        if (e instanceof net.minecraft.world.entity.TamableAnimal ta && ta.isTamed()) return true;
+        return false;
     }
 
     // ------------------------------------------------------------ heading
