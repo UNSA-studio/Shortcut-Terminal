@@ -213,9 +213,9 @@ public final class ArgCameraController {
 
         // blips: nearby entities within range
         if (p != null) {
-            float yawRad = (float) Math.toRadians(p.getYRot());
-            for (var e : p.level().entitiesForRendering()) {
-                if (e == scout || e == p) continue;
+            var box = scout.getBoundingBox().inflate(SONAR_RANGE);
+            for (var e : scout.level().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, box,
+                    ent -> ent != scout && ent != p)) {
                 double dx = e.getX() - scout.getX();
                 double dz = e.getZ() - scout.getZ();
                 double dist = Math.sqrt(dx * dx + dz * dz);
