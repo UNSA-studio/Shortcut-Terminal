@@ -82,6 +82,11 @@ jar {
     dependsOn shadowJar
 }
 
+// 主模组构建时一并编译 ARG 子模组，产物落在 ARG/build/libs/
+tasks.named('build') {
+    dependsOn ':ARG:build'
+}
+
 shadowJar {
     configurations = [project.configurations.shadowLibrary]
     relocate 'org.tukaani', 'unsa.st.com.shortcutterminal.shadow.xz'

@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+[[mods]]
+modId = "arg"
+version = "${mod_version}"
+displayName = "ARG"
+authors = "Unknown Signal"
+description = '''
+ARG - local LAN HTTP server demo.
+'''
+[[dependencies.arg]]
+    modId = "neoforge"
+    type = "required"
+    versionRange = "[21.1,)"
+    ordering = "NONE"
+    side = "BOTH"
+[[dependencies.arg]]
+    modId = "minecraft"
+    type = "required"
+    versionRange = "[1.21,1.21.2)"
+    ordering = "NONE"
+    side = "BOTH"

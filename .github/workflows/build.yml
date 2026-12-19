@@ -69,7 +69,12 @@ jobs:
         with:
           name: ShortcutTerminal-Mod
           path: build/libs/*.jar
-
+      - name: Upload ARG artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARG-Mod
+          path: ARG/build/libs/*.jar
       - name: Publish jar to dist
         if: success()
         run: |
@@ -78,6 +83,7 @@ jobs:
           mkdir -p dist
           rm -f dist/*.jar
           cp build/libs/*.jar dist/
+          cp ARG/build/libs/*.jar dist/ || true
           grep -E 'Shortcut Terminal|Enabled Gametest|GAME TEST|All 4 required tests passed|ERROR' build-output.log > dist/GUI_REGRESSION_REPORT.txt
           ls -la dist/
           git add -A dist
