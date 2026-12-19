@@ -21,3 +21,9 @@ ARG - local LAN HTTP server demo.
     versionRange = "[1.21,1.21.2)"
     ordering = "NONE"
     side = "BOTH"
+[[dependencies.arg]]
+    modId = "gemrender"
+    type = "required"
+    versionRange = "[0.2.0,)"
+    ordering = "NONE"
+    side = "CLIENT"

@@ -1,18 +1,22 @@
 package unknownsignal.arg;
 
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * ARG — a tiny local network HTTP server for Minecraft.
+ * ARG — a small client-focused mod.
  *
- * <p>Feature scope: a player opens a LAN HTTP server on their own machine, and a device on the
- * same network can visit the example page it serves at {@code http://<host>:<port>/}.</p>
+ * <p>Features: a LAN HTTP server ({@code /arg start}) and a scout entity whose 3D body is a GLB
+ * rendered by the GemRender library (declared dependency).</p>
  */
-@Mod("arg")
+@Mod(ArgMod.MODID)
 public final class ArgMod {
     public static final String MODID = "arg";
+    public static final Logger LOGGER = LoggerFactory.getLogger("ARG");
 
-    public ArgMod() {
-        // nothing heavy here: the HTTP server is started/stopped by the client command
+    public ArgMod(IEventBus modEventBus) {
+        ArgRegistries.register(modEventBus);
     }
 }
