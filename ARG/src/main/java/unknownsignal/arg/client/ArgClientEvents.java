@@ -9,7 +9,7 @@ import unknownsignal.arg.ArgMod;
 import unknownsignal.arg.ArgRegistries;
 
 /** Client-side wiring for ARG's GLB-rendered scout. */
-@EventBusSubscriber(modid = ArgMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = ArgMod.MODID, value = Dist.CLIENT)
 public final class ArgClientEvents {
     private ArgClientEvents() {}
 
