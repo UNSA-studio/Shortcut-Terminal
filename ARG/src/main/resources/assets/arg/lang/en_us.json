@@ -1,5 +1,7 @@
 {
   "entity.arg.scout": "Scout",
   "item.arg.scout_spawn_egg": "Scout Spawn Egg",
-  "itemGroup.arg": "ARG"
+  "itemGroup.arg": "ARG",
+  "key.categories.arg": "ARG",
+  "key.arg.lens_mode": "Cycle Camera Mode (Normal / Thermal / UV)"
 }
