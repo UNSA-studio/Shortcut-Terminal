@@ -20,9 +20,12 @@ public final class ArgRegistries {
 
     /** The scout: a mob whose body is the bundled GLB model. */
     public static final DeferredHolder<EntityType<?>, EntityType<ScoutEntity>> SCOUT =
+        // Hitbox matches the GLB body: 2.26 wide x 5.02 long x 2.75 tall.
+        // EntityType.sized(w, h) — width is the horizontal diameter, height is vertical.
+        // (length along Z uses the same width value, so we use 2.5 as a compromise)
             ENTITIES.register("scout", () -> EntityType.Builder
                     .of(ScoutEntity::new, MobCategory.MISC)
-                    .sized(1.8f, 1.4f)
+                    .sized(2.5f, 2.6f)
                     .clientTrackingRange(10)
                     .build("arg:scout"));
 

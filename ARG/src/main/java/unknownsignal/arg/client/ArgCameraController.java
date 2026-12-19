@@ -223,6 +223,13 @@ public final class ArgCameraController {
 
     // ------------------------------------------------------------ vignette
 
+    /**
+     * Curved lens barrel vignette.
+     *
+     * <p>A circular aperture: the visible area is a disc, so the dark rim is <b>shallowest at the
+     * horizontal centre</b> and <b>deepest at the left/right edges</b> — the boundary is a circular
+     * arc (dome), exactly like looking through a round hole. Drawn column-by-column.</p>
+     */
     private static void drawBarrelVignette(net.minecraft.client.gui.GuiGraphics gg,
                                            int w, int h, float pitch, float t) {
         boolean up = pitch < 0;
@@ -230,22 +237,22 @@ public final class ArgCameraController {
         if (depthMax < 1) return;
         int alpha = (int) (230 * Mth.clamp(t * 1.25F, 0.0F, 1.0F)) << 24;
         int col = alpha | 0x000000;
-        int strips = 24;
-        for (int i = 0; i < strips; i++) {
-            float f = (float) i / (strips - 1);
-            float y = depthMax * f;
-            float bandH = depthMax / strips;
-            double half = Math.sqrt(Math.max(0.0, 1.0 - (double) f * f));
-            int inset = (int) (w * 0.5 * (1.0 - half));
-            int x1 = Math.min(w, inset);
-            int x2 = Math.max(0, w - inset);
-            if (x2 <= x1) continue;
+
+        int cols = 64;
+        float halfW = w * 0.5F;
+        for (int i = 0; i < cols; i++) {
+            float x = (i + 0.5F) * w / cols;
+            float u = (x - halfW) / halfW;             // -1 at left edge, 0 centre, +1 right edge
+            if (u < -1f) u = -1f; else if (u > 1f) u = 1f;
+            // circular arc: depth = 0 at the centre, depthMax at the edges
+            float depth = depthMax * (1.0F - (float) Math.sqrt(Math.max(0.0, 1.0 - (double) u * u)));
+            int x1 = (int) (i * (float) w / cols);
+            int x2 = (int) ((i + 1) * (float) w / cols) + 1;
+            if (depth <= 0) continue;
             if (up) {
-                int yy = (int) (depthMax - y - bandH);
-                gg.fill(x1, Math.max(0, yy), x2, Math.max(0, yy + (int) bandH + 1), col);
+                gg.fill(x1, 0, Math.min(w, x2), (int) depth, col);
             } else {
-                int yy = (int) (h - depthMax + y);
-                gg.fill(x1, Math.min(h, yy), x2, Math.min(h, yy + (int) bandH + 1), col);
+                gg.fill(x1, h - (int) depth, Math.min(w, x2), h, col);
             }
         }
     }
