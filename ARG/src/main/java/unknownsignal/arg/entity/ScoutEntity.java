@@ -1,5 +1,9 @@
 package unknownsignal.arg.entity;
 
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -19,8 +23,38 @@ import org.jetbrains.annotations.Nullable;
 
 /** A land vehicle "mob" whose body is a full 3D GLB rendered by GemRender. Rideable + drivable. */
 public class ScoutEntity extends Monster {
+    private static final EntityDataAccessor<Float> DATA_TURRET_YAW =
+            SynchedEntityData.defineId(ScoutEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> DATA_TURRET_AIM =
+            SynchedEntityData.defineId(ScoutEntity.class, EntityDataSerializers.BOOLEAN);
+
     public ScoutEntity(EntityType<? extends ScoutEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_TURRET_YAW, 0.0F);
+        builder.define(DATA_TURRET_AIM, true);
+    }
+
+    /** Relative yaw (degrees) of the turret head vs the hull: 0 = straight forward. */
+    public float getTurretYaw() {
+        return this.entityData.get(DATA_TURRET_YAW);
+    }
+
+    public void setTurretYaw(float yaw) {
+        this.entityData.set(DATA_TURRET_YAW, Mth.wrapDegrees(yaw));
+    }
+
+    /** True while the turret follows the rider's look (default). */
+    public boolean isTurretAim() {
+        return this.entityData.get(DATA_TURRET_AIM);
+    }
+
+    public void setTurretAim(boolean aim) {
+        this.entityData.set(DATA_TURRET_AIM, aim);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -66,14 +100,13 @@ public class ScoutEntity extends Monster {
     /**
      * Camera mount point, measured in the GLB's model space (1 model unit = 1 block).
      *
-     * <p>Derived from the model: node 11 "Turret | faceted multi-camera optical head" sits at
-     * (0, 2.377, 0.52) and its front-most lens face is at z = 0.879; the main lens cluster centre
-     * is x = -0.045, y = 2.36. We push the point slightly (0.02) in front of the glass so the
-     * near plane does not clip into the lens mesh. +Z is the vehicle's forward direction.</p>
+     * <p>The turret head (node 11, "Turret | faceted multi-camera optical head") pivots at
+     * (0, 2.377, 0.52). We seat the rider's EYES on that pivot so that, while the turret head
+     * rotates 360° following the player's view, the camera itself does not drift. +Z is forward.</p>
      */
-    public static final float CAMERA_X = -0.045F;
-    public static final float CAMERA_Y = 2.36F;
-    public static final float CAMERA_Z = 0.90F;
+    public static final float CAMERA_X = 0.0F;
+    public static final float CAMERA_Y = 2.377F;
+    public static final float CAMERA_Z = 0.52F;
 
     /**
      * Seat the rider so his EYES land exactly on the turret lens — that gives a true
@@ -91,19 +124,30 @@ public class ScoutEntity extends Monster {
         callback.accept(passenger, this.getX() + ox, feetY, this.getZ() + oz);
     }
 
-    /** In-vehicle driving: the hull faces the rider's look direction, WASD drives it. */
+    /**
+     * Steering: A/D turn the hull, W/S drive along the hull's heading. The turret head follows the
+     * rider's view (relative yaw vs the hull, 360° free) so the player aims by looking around.
+     */
     @Override
     public void travel(Vec3 travelVector) {
         if (this.isAlive() && this.isVehicle() && this.getControllingPassenger() instanceof Player rider) {
-            this.setYRot(rider.getYRot());
+            // A/D steer the hull (yaw grows clockwise in Minecraft)
+            float steer = -rider.xxa * 4.5F;
+            this.setYRot(this.getYRot() + steer);
             this.yRotO = this.getYRot();
-            this.setXRot(rider.getXRot() * 0.5F);
+            this.setXRot(this.getXRot() * 0.9F);
             this.setRot(this.getYRot(), this.getXRot());
             this.yBodyRot = this.getYRot();
             this.yHeadRot = this.yBodyRot;
 
+            // turret aims at the rider's view, relative to the hull — full 360°
+            if (this.isTurretAim()) {
+                this.setTurretYaw(rider.getYRot() - this.getYRot());
+            }
+
+            // drive along the hull heading only
             this.setSpeed(0.45F);
-            super.travel(new Vec3(rider.xxa, 0.0D, rider.zza));
+            super.travel(new Vec3(0.0D, 0.0D, rider.zza));
         } else {
             super.travel(travelVector);
         }

@@ -1,10 +1,8 @@
 package unknownsignal.arg.client;
 
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -16,10 +14,10 @@ import unknownsignal.arg.entity.ScoutEntity;
 /**
  * In-vehicle first-person camera + "control panel" HUD for the ARG scout.
  *
- * <p>While the local player rides a {@link ScoutEntity}, the camera is locked to the hull: the
- * position is the rider's eye (the rider is positioned at the hull in {@code positionRider}), and
- * the view direction is the hull's own rotation, so turning the mouse turns the vehicle and the
- * view follows it. Shift dismounts (vanilla).</p>
+ * <p>While the local player rides a {@link ScoutEntity} the player looks around freely (vanilla
+ * camera ahead); the turret head follows the look direction (see {@link ScoutVisual}), and the
+ * rider's eye sits at the turret pivot (see {@code ScoutEntity.positionRider}) so the view reads
+ * as "being the camera head". Shift dismounts (vanilla).</p>
  */
 @EventBusSubscriber(modid = ArgMod.MODID, value = net.neoforged.api.distmarker.Dist.CLIENT)
 public final class ArgCameraController {
@@ -34,21 +32,6 @@ public final class ArgCameraController {
         LocalPlayer p = mc.player;
         if (p == null || !(p.getVehicle() instanceof ScoutEntity scout)) return null;
         return scout;
-    }
-
-    /** Lock the camera angles to the hull while driving (in-vehicle first person). */
-    @SubscribeEvent
-    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        ScoutEntity scout = currentScout();
-        if (scout == null) return;
-        Camera cam = event.getCamera();
-        if (cam == null) return;
-        Entity camEntity = cam.getEntity();
-        if (camEntity != Minecraft.getInstance().player) return;
-        // The hull already faces the rider's look direction (see ScoutEntity.travel).
-        event.setYaw(scout.getYRot());
-        event.setPitch(scout.getXRot());
-        event.setRoll(0.0f);
     }
 
     /** Slight FOV boost when driving, for a "cockpit" feel. */
@@ -74,7 +57,7 @@ public final class ArgCameraController {
                     "HP " + (int) scout.getHealth() + " / " + (int) scout.getMaxHealth(),
                     w / 2, 26, 0xFFFFFF);
             guiGraphics.drawCenteredString(mc.font,
-                    "Shift: exit    WASD: drive",
+                    "Shift: exit    W/S: drive    A/D: steer    Look: aim turret",
                     w / 2, h - 40, 0xAAAAAA);
         });
     }
