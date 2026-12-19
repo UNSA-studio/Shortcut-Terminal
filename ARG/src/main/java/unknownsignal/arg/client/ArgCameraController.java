@@ -26,8 +26,17 @@ public final class ArgCameraController {
     public static final ResourceLocation CONTROL_PANEL_LAYER =
             ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "control_panel");
 
-    /** Max look up/down (degrees) inside the turret — the lens drum can only go so far. */
-    private static final float MAX_PITCH = 28.0F;
+    /**
+     * Max look up/down (degrees) inside the turret — derived from the model.
+     *
+     * <p>Measured on the main lens (GLB node 11, front lens = lens4): the aperture is
+     * 0.137 wide x 0.190 tall (model units = blocks) with a 0.062-deep bezel. The geometric
+     * limit before the view cone clips the bezel is atan(0.095 / 0.062) = 57 deg vertically;
+     * keeping it to ~60% of that avoids heavy vignetting from the barrel rim, which gives
+     * 34 deg. The aperture is vertically symmetric (0.095 above and below the lens axis), so the
+     * up and down limits are identical.</p>
+     */
+    private static final float MAX_PITCH = 34.0F;
 
     private ArgCameraController() {}
 
