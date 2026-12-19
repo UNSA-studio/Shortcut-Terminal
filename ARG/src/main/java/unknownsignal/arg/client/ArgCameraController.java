@@ -361,11 +361,12 @@ public final class ArgCameraController {
         }
     }
 
-    /** Friendly: the local player, other players, tamed/provoked-safe mobs, same-team. */
+    /** Friendly: the local player, other players, tamed mobs (has an owner), same-team. */
     private static boolean isFriendly(net.minecraft.world.entity.LivingEntity e, ScoutEntity scout) {
         if (e instanceof net.minecraft.world.entity.player.Player) return true;
         if (e.isAlliedTo(scout)) return true;
-        if (e instanceof net.minecraft.world.entity.TamableAnimal ta && ta.isTamed()) return true;
+        // TamableAnimal: 1.21.1 has no isTamed(); use the owner getter instead
+        if (e instanceof net.minecraft.world.entity.TamableAnimal ta && ta.getOwner() != null) return true;
         return false;
     }
 
