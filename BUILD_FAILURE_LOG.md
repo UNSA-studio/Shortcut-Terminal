@@ -8,14 +8,14 @@ Daemon will be stopped at the end of the build
 Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/tmp/createMinecraftArtifacts/nfrt_artifact_manifest.properties
 [1m*** Started working on [4mdownloadJson[0m[0m
  [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.02s
-[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mdownloadClientMappings[0m[0m
 [1m*** Started working on [4mdownloadServer[0m[0m
+[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.04s
- [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.04s
- [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.04s
+ [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.03s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
 [1m*** Started working on [4mstripClient[0m[0m
@@ -46,7 +46,7 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 1.49s
+Total runtime: 0.81s
 
 
 > Task :compileJava
@@ -72,13 +72,13 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
 [1m*** Started working on [4mdownloadJson[0m[0m
  [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.02s
 [1m*** Started working on [4mdownloadServer[0m[0m
-[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mdownloadClientMappings[0m[0m
+[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.04s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.04s
- [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.04s
+ [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.03s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
 [1m*** Started working on [4mstripClient[0m[0m
@@ -109,18 +109,19 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 1.08s
+Total runtime: 0.74s
 
 
 > Task :ARG:compileJava FAILED
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/entity/ScoutEntity.java:50: error: interact(Player,InteractionHand) in ScoutEntity cannot override interact(Player,InteractionHand) in Mob
-    public InteractionResult interact(Player player, InteractionHand hand) {
-                             ^
-  overridden method is final
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgCameraController.java:217: error: cannot find symbol
+            for (var e : p.level().entitiesForRendering()) {
+                                  ^
+  symbol:   method entitiesForRendering()
+  location: class Level
 Note: /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/ArgRegistries.java uses or overrides a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 1 error
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797681205055.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797691468334.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/reports/problems/problems-report.html
 
@@ -130,11 +131,12 @@ FAILURE: Build failed with an exception.
 Execution failed for task ':ARG:compileJava'.
 > Compilation failed; see the compiler output below.
   Note: /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/ArgRegistries.java uses or overrides a deprecated API.
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/entity/ScoutEntity.java:50: error: interact(Player,InteractionHand) in ScoutEntity cannot override interact(Player,InteractionHand) in Mob
-      public InteractionResult interact(Player player, InteractionHand hand) {
-                               ^
-    overridden method is final
   Note: Recompile with -Xlint:deprecation for details.
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgCameraController.java:217: error: cannot find symbol
+              for (var e : p.level().entitiesForRendering()) {
+                                    ^
+    symbol:   method entitiesForRendering()
+    location: class Level
   1 error
 
 * Try:
@@ -178,11 +180,12 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':ARG:com
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler output below.
 Note: /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/ArgRegistries.java uses or overrides a deprecated API.
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/entity/ScoutEntity.java:50: error: interact(Player,InteractionHand) in ScoutEntity cannot override interact(Player,InteractionHand) in Mob
-    public InteractionResult interact(Player player, InteractionHand hand) {
-                             ^
-  overridden method is final
 Note: Recompile with -Xlint:deprecation for details.
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgCameraController.java:217: error: cannot find symbol
+            for (var e : p.level().entitiesForRendering()) {
+                                  ^
+  symbol:   method entitiesForRendering()
+  location: class Level
 1 error
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:89)
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:50)
@@ -307,6 +310,6 @@ Note: Recompile with -Xlint:deprecation for details.
 	... 30 more
 
 
-BUILD FAILED in 23s
+BUILD FAILED in 13s
 6 actionable tasks: 6 executed
 ```
