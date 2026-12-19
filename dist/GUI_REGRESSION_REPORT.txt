@@ -1,9 +1,9 @@
 		Shortcut Terminal 1.0.1(Beta) (shortcutterminal)
-[12:47:33] [modloading-worker-0/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal Mod initializing...
-[12:47:33] [modloading-worker-0/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal: dedicated server dist, client-only systems skipped
-[12:47:33] [main/ERROR] [minecraft/Settings]: Failed to load properties from file: server.properties
-[12:47:33] [main/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: [shortcutterminal]
-[12:47:34] [Worker-Main-2/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal commands registered
-[12:47:34] [Worker-Main-2/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal commands registered
-[12:47:36] [Server thread/INFO] [minecraft/GameTestServer]: ========= 4 GAME TESTS COMPLETE IN 445.9 ms ======================
-[12:47:36] [Server thread/INFO] [minecraft/GameTestServer]: All 4 required tests passed :)
+[13:09:00] [modloading-worker-0/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal Mod initializing...
+[13:09:00] [modloading-worker-0/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal: dedicated server dist, client-only systems skipped
+[13:09:01] [main/ERROR] [minecraft/Settings]: Failed to load properties from file: server.properties
+[13:09:01] [main/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: [shortcutterminal]
+[13:09:01] [Worker-Main-1/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal commands registered
+[13:09:01] [Worker-Main-1/INFO] [un.st.co.ShortcutTerminal/]: Shortcut Terminal commands registered
+[13:09:03] [Server thread/INFO] [minecraft/GameTestServer]: ========= 4 GAME TESTS COMPLETE IN 363.4 ms ======================
+[13:09:03] [Server thread/INFO] [minecraft/GameTestServer]: All 4 required tests passed :)
