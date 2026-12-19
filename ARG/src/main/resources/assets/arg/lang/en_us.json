@@ -1,4 +1,5 @@
 {
   "entity.arg.scout": "Scout",
-  "item.arg.scout_spawn_egg": "Scout Spawn Egg"
+  "item.arg.scout_spawn_egg": "Scout Spawn Egg",
+  "itemGroup.arg": "ARG"
 }

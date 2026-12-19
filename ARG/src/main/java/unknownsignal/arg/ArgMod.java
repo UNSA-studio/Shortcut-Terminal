@@ -18,5 +18,6 @@ public final class ArgMod {
 
     public ArgMod(IEventBus modEventBus) {
         ArgRegistries.register(modEventBus);
+        ArgCreativeTabs.register(modEventBus);
     }
 }
