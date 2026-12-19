@@ -63,12 +63,32 @@ public class ScoutEntity extends Monster {
         return first instanceof LivingEntity living ? living : null;
     }
 
-    /** Seat the rider on the hull so the first-person camera sits at the vehicle. */
+    /**
+     * Camera mount point, measured in the GLB's model space (1 model unit = 1 block).
+     *
+     * <p>Derived from the model: node 11 "Turret | faceted multi-camera optical head" sits at
+     * (0, 2.377, 0.52) and its front-most lens face is at z = 0.879; the main lens cluster centre
+     * is x = -0.045, y = 2.36. We push the point slightly (0.02) in front of the glass so the
+     * near plane does not clip into the lens mesh. +Z is the vehicle's forward direction.</p>
+     */
+    public static final float CAMERA_X = -0.045F;
+    public static final float CAMERA_Y = 2.36F;
+    public static final float CAMERA_Z = 0.90F;
+
+    /**
+     * Seat the rider so his EYES land exactly on the turret lens — that gives a true
+     * in-vehicle first-person camera (the vanilla camera uses the passenger's eye position).
+     */
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction callback) {
-        if (this.hasPassenger(passenger)) {
-            callback.accept(passenger, this.getX(), this.getY() + 1.3D, this.getZ());
-        }
+        if (!this.hasPassenger(passenger)) return;
+        double rad = Math.toRadians(this.getYRot());
+        double cos = Math.cos(rad), sin = Math.sin(rad);
+        // rotate the model-space offset by the hull's yaw (same convention as the GLB renderer)
+        double ox = CAMERA_X * cos - CAMERA_Z * sin;
+        double oz = CAMERA_X * sin + CAMERA_Z * cos;
+        double feetY = this.getY() + CAMERA_Y - passenger.getEyeHeight();
+        callback.accept(passenger, this.getX() + ox, feetY, this.getZ() + oz);
     }
 
     /** In-vehicle driving: the hull faces the rider's look direction, WASD drives it. */
