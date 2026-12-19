@@ -124,6 +124,14 @@ public class ScoutEntity extends Monster {
         callback.accept(passenger, this.getX() + ox, feetY, this.getZ() + oz);
     }
 
+    // ---- steering feel -------------------------------------------------------
+    /** Drive speed along the hull heading (blocks/s). Lowered so it is drivable, not a rocket. */
+    private static final float DRIVE_SPEED = 0.20F;
+    /** Steer rate (deg per tick per unit of A/D input). Raised so corners are responsive. */
+    private static final float STEER_RATE = 7.0F;
+    /** Vertical drift damping. */
+    private static final float PITCH_DAMP = 0.95F;
+
     /**
      * Steering: A/D turn the hull, W/S drive along the hull's heading. The turret head follows the
      * rider's view (relative yaw vs the hull, 360° free) so the player aims by looking around.
@@ -131,11 +139,13 @@ public class ScoutEntity extends Monster {
     @Override
     public void travel(Vec3 travelVector) {
         if (this.isAlive() && this.isVehicle() && this.getControllingPassenger() instanceof Player rider) {
-            // A/D steer the hull (yaw grows clockwise in Minecraft)
-            float steer = -rider.xxa * 4.5F;
+            // A/D steer the hull (yaw grows clockwise in Minecraft); scale with forward speed so
+            // you can spin in place but the turn rate feels natural while moving.
+            float speedFactor = 0.45F + 0.55F * Math.abs(rider.zza);
+            float steer = -rider.xxa * STEER_RATE * speedFactor;
             this.setYRot(this.getYRot() + steer);
             this.yRotO = this.getYRot();
-            this.setXRot(this.getXRot() * 0.9F);
+            this.setXRot(this.getXRot() * PITCH_DAMP);
             this.setRot(this.getYRot(), this.getXRot());
             this.yBodyRot = this.getYRot();
             this.yHeadRot = this.yBodyRot;
@@ -146,7 +156,7 @@ public class ScoutEntity extends Monster {
             }
 
             // drive along the hull heading only
-            this.setSpeed(0.45F);
+            this.setSpeed(DRIVE_SPEED * (rider.zza > 0 ? 1.0F : 0.7F));
             super.travel(new Vec3(0.0D, 0.0D, rider.zza));
         } else {
             super.travel(travelVector);
