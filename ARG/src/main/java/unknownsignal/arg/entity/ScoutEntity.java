@@ -47,7 +47,7 @@ public class ScoutEntity extends Monster {
 
     /** Right-click an empty scout to get in. Shift (sneak) gets you out, like a minecart. */
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (this.getPassengers().isEmpty()) {
             if (!this.level().isClientSide) {
                 player.startRiding(this);
