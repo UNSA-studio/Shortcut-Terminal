@@ -22,6 +22,6 @@ public class ScoutPulseRenderer extends PEntityRenderer<ScoutEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(ScoutEntity entity) {
-        return ResourceLocation.fromNamespaceAndPath("arg", "textures/scout/gray_color.png");
+        return ResourceLocation.fromNamespaceAndPath("arg", "scout/gray_color.png");
     }
 }
