@@ -22,8 +22,8 @@ ARG - local LAN HTTP server demo.
     ordering = "NONE"
     side = "BOTH"
 [[dependencies.arg]]
-    modId = "gemrender"
+    modId = "obj_importer"
     type = "required"
-    versionRange = "[0.2.0,)"
+    versionRange = "[0.5.0,)"
     ordering = "NONE"
     side = "CLIENT"

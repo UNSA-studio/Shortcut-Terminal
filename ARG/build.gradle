@@ -15,11 +15,10 @@ repositories {
 }
 
 dependencies {
-    // GemRender (glTF/GLB renderer) is the external library our scout model renders through.
-    // It is a real mod with a Modrinth/CurseForge release; we compile against it locally.
+    // Polaris Obj Importer (modid obj_importer) — a vanilla-pipeline GLB/OBJ/GLTF renderer.
+    // Unlike GemRender it needs no compute shaders, so it runs on low-end mobile GPUs.
     compileOnly files(
-            'libs/gemrender-0.2.0+1.21.1-neoforge.jar',
-            'libs/flywheel-neoforge-1.21.1-1.0.6.jar'
+            'libs/obj_importer-0.5.0.jar'
     )
 }
 
