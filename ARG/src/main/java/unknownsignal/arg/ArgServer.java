@@ -134,32 +134,135 @@ public final class ArgServer {
                     new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
             String requestLine = in.readLine();
             if (requestLine == null || requestLine.isEmpty()) return;
-            // Drain the remaining request headers so the client sees a clean response.
+            // Read the remaining headers; remember Content-Length for POST bodies.
             String header;
+            int contentLength = 0;
             while ((header = in.readLine()) != null && !header.isEmpty()) {
-                // ignore
+                String lower = header.toLowerCase();
+                if (lower.startsWith("content-length:")) {
+                    try { contentLength = Integer.parseInt(header.substring(15).trim()); }
+                    catch (NumberFormatException ignored) { }
+                }
             }
             String path = "/";
             String[] parts = requestLine.split(" ");
+            String method = parts.length >= 1 ? parts[0] : "GET";
             if (parts.length >= 2) {
                 path = parts[1];
                 int q = path.indexOf('?');
                 if (q >= 0) path = path.substring(0, q);
             }
+
+            // ---- POST /api/run: terminal instruction from the web page -------------
+            if ("POST".equals(method) && "/api/run".equals(path)) {
+                char[] buf = new char[Math.max(0, contentLength)];
+                int read = 0;
+                while (read < buf.length) {
+                    int n = in.read(buf, read, buf.length - read);
+                    if (n < 0) break;
+                    read += n;
+                }
+                String form = new String(buf, 0, read, StandardCharsets.UTF_8);
+                String cmd = formParam(form, "cmd");
+                String json = dispatchCommand(cmd);
+                respond(c, 200, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+
             boolean isPage = "/".equals(path) || "/index.html".equals(path);
             byte[] body = (isPage ? ExampleSite.HTML : "404 Not Found").getBytes(StandardCharsets.UTF_8);
-            String type = isPage ? "text/html; charset=utf-8" : "text/plain; charset=utf-8";
-            String response = "HTTP/1.1 " + (isPage ? "200 OK" : "404 Not Found") + "\r\n"
-                    + "Content-Type: " + type + "\r\n"
-                    + "Content-Length: " + body.length + "\r\n"
-                    + "Cache-Control: no-store\r\n"
-                    + "Connection: close\r\n"
-                    + "\r\n";
-            OutputStream out = c.getOutputStream();
-            out.write(response.getBytes(StandardCharsets.US_ASCII));
-            out.write(body);
-            out.flush();
+            respond(c, isPage ? 200 : 404,
+                    isPage ? "text/html; charset=utf-8" : "text/plain; charset=utf-8",
+                    body);
         } catch (IOException ignored) {
         }
+    }
+
+    /** Executes one terminal instruction and returns the JSON payload for the page. */
+    private static String dispatchCommand(String raw) {
+        String cmd = raw == null ? "" : raw.trim();
+        StringBuilder json = new StringBuilder("{\"ok\":");
+        if (cmd.isEmpty()) {
+            json.append("false,\"lines\":[\"ERR: empty instruction\"],\"status\":null}");
+            return json.toString();
+        }
+        ArgBridge.Result result;
+        if (cmd.equals("help")) {
+            result = new ArgBridge.Result(true, List.of(
+                    "msw {vanilla command} ur:sy|ad|use — run a server command",
+                    "rd {name} — deploy a rover at world spawn",
+                    "rc forward|back [blocks] | left|right [deg]",
+                    "rc stc ±deg (lens pitch) | rtl ±deg (lens yaw)",
+                    "rc thermal|uv|normal|lens | sonar on|off | power on|off | stop | status"));
+        } else if (cmd.startsWith("msw")) {
+            String rest = cmd.length() > 3 ? cmd.substring(3).trim() : "";
+            int perm = 0; // system level by default
+            String command = rest;
+            int ur = rest.indexOf("ur:");
+            if (ur >= 0) {
+                String level = rest.substring(ur + 3).trim().toLowerCase();
+                perm = level.startsWith("sy") ? 0 : level.startsWith("ad") ? 1 : 2;
+                command = rest.substring(0, ur).trim();
+            }
+            if (command.isEmpty()) {
+                result = new ArgBridge.Result(false, List.of("ERR: msw needs a command — msw {command} ur:sy|ad|use"));
+            } else {
+                result = ArgBridge.runVanillaCommand(command, perm);
+            }
+        } else if (cmd.startsWith("rd")) {
+            result = ArgBridge.deployRover();
+        } else if (cmd.startsWith("rc")) {
+            String instruction = cmd.length() > 2 ? cmd.substring(2).trim() : "";
+            result = ArgBridge.remoteControl(instruction);
+        } else {
+            result = new ArgBridge.Result(false, List.of(
+                    "ERR: unknown instruction — start with msw / rd / rc (type help)"));
+        }
+        json.append(result.ok()).append(",\"lines\":[");
+        for (int i = 0; i < result.lines().size(); i++) {
+            if (i > 0) json.append(',');
+            json.append('"').append(result.lines().get(i)
+                    .replace("\\", "\\\\").replace("\"", "\\\"")).append('"');
+        }
+        json.append("],\"status\":").append(ArgBridge.roverStatusJson()).append('}');
+        return json.toString();
+    }
+
+    /** Minimal x-www-form-urlencoded value extractor (only needs to handle the cmd field). */
+    private static String formParam(String form, String name) {
+        for (String pair : form.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq < 0) continue;
+            if (!name.equals(pair.substring(0, eq))) continue;
+            String v = pair.substring(eq + 1);
+            // decode %xx and '+'
+            StringBuilder sb = new StringBuilder(v.length());
+            for (int i = 0; i < v.length(); i++) {
+                char ch = v.charAt(i);
+                if (ch == '+') sb.append(' ');
+                else if (ch == '%' && i + 2 < v.length()) {
+                    try {
+                        sb.append((char) Integer.parseInt(v.substring(i + 1, i + 3), 16));
+                        i += 2;
+                    } catch (NumberFormatException ignored) { sb.append(ch); }
+                } else sb.append(ch);
+            }
+            return sb.toString();
+        }
+        return "";
+    }
+
+    private static void respond(Socket c, int code, String type, byte[] body) throws IOException {
+        String reason = code == 200 ? "OK" : code == 404 ? "Not Found" : "Error";
+        String response = "HTTP/1.1 " + code + " " + reason + "\r\n"
+                + "Content-Type: " + type + "\r\n"
+                + "Content-Length: " + body.length + "\r\n"
+                + "Cache-Control: no-store\r\n"
+                + "Connection: close\r\n"
+                + "\r\n";
+        OutputStream out = c.getOutputStream();
+        out.write(response.getBytes(StandardCharsets.US_ASCII));
+        out.write(body);
+        out.flush();
     }
 }
