@@ -15,11 +15,9 @@ repositories {
 }
 
 dependencies {
-    // Polaris Obj Importer (modid obj_importer) — a vanilla-pipeline GLB/OBJ/GLTF renderer.
-    // Unlike GemRender it needs no compute shaders, so it runs on low-end mobile GPUs.
-    compileOnly files(
-            'libs/obj_importer-0.5.0.jar'
-    )
+    // PulseLib (modid pulselib) — a vanilla-shader GLB/glTF renderer + animation library.
+    // Its shaders are vsh/fsh only (no compute), so it runs on low-end mobile GPUs.
+    compileOnly files('libs/pulselib-1.21.1-neoforge-1.2.0.jar')
 }
 
 neoForge {

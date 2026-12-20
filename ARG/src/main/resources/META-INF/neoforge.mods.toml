@@ -22,8 +22,8 @@ ARG - local LAN HTTP server demo.
     ordering = "NONE"
     side = "BOTH"
 [[dependencies.arg]]
-    modId = "obj_importer"
+    modId = "pulselib"
     type = "required"
-    versionRange = "[0.5.0,)"
+    versionRange = "[1.2.0,)"
     ordering = "NONE"
     side = "CLIENT"

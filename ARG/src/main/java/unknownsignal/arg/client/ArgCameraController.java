@@ -51,11 +51,18 @@ public final class ArgCameraController {
 
     private static LensMode lensMode = LensMode.NORMAL;
 
-    // ---- keybind: M cycles the lens mode -------------------------------------
+    // ---- keybinds -----------------------------------------------------------
     public static final KeyMapping KEY_LENS = new KeyMapping(
             "key.arg.lens_mode",
             InputConstants.Type.KEYSYM,
             InputConstants.KEY_M,
+            "key.categories.arg");
+
+    /** Power on/off: raises the antenna and enables the advanced systems (sonar, lens modes). */
+    public static final KeyMapping KEY_POWER = new KeyMapping(
+            "key.arg.power",
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_O,
             "key.categories.arg");
 
     private ArgCameraController() {}
@@ -63,6 +70,7 @@ public final class ArgCameraController {
     @SubscribeEvent
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(KEY_LENS);
+        event.register(KEY_POWER);
     }
 
     /** True when the local player is driving a scout. */
@@ -86,10 +94,14 @@ public final class ArgCameraController {
     public static void onClientTick(ClientTickEvent.Post event) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null) return;
-        if (KEY_LENS.consumeClick()) {
+        ScoutEntity scout = currentScout();
+        if (KEY_POWER.consumeClick() && scout != null) {
+            scout.setPowered(!scout.isPowered());
+        }
+        if (KEY_LENS.consumeClick() && scout != null && scout.isPowered()) {
             lensMode = LensMode.values()[(lensMode.ordinal() + 1) % LensMode.values().length];
         }
-        if (currentScout() == null) return;
+        if (scout == null) return;
         float clamped = Mth.clamp(p.getXRot(), -MAX_PITCH, MAX_PITCH);
         if (clamped != p.getXRot()) {
             p.setXRot(clamped);
@@ -135,41 +147,49 @@ public final class ArgCameraController {
             LocalPlayer p = mc.player;
             int w = gg.guiWidth();
             int h = gg.guiHeight();
+            boolean powered = scout.isPowered();
 
-            // ---- 1) lens mode filter -----------------------------------------------
-            applyLensFilter(gg, w, h, p);
+            // ---- 1) lens mode filter (only when powered) -----------------------------
+            if (powered) applyLensFilter(gg, w, h, p);
 
-            // ---- 2) camera noise (per-pixel film grain, cheap hash) ----------------
-            drawNoise(gg, w, h);
+            // ---- 2) camera noise (per-pixel film grain, cheap hash) ------------------
+            if (powered) drawNoise(gg, w, h);
 
-            // ---- 3) REC indicator + mode label (top-left) --------------------------
-            drawRecBadge(gg, mc, w);
+            // ---- 3) REC indicator + mode label (top-left) ----------------------------
+            drawRecBadge(gg, mc, w, powered);
 
-            // ---- 4) curved lens-barrel vignette ------------------------------------
+            // ---- 4) curved lens-barrel vignette --------------------------------------
             float pitch = p == null ? 0.0F : p.getXRot();
             float t = Mth.clamp(Math.abs(pitch) / MAX_PITCH, 0.0F, 1.0F);
-            if (t > 0.03F) {
+            if (powered && t > 0.03F) {
                 drawBarrelVignette(gg, w, h, pitch, t);
             }
 
-            // ---- 5) SCOUT CONTROL header ------------------------------------------
+            // ---- 5) SCOUT CONTROL header ---------------------------------------------
             gg.drawCenteredString(mc.font, "SCOUT CONTROL", w / 2, 10, 0x7CE8FF);
             gg.drawCenteredString(mc.font,
                     "HP " + (int) scout.getHealth() + " / " + (int) scout.getMaxHealth(),
                     w / 2, 22, 0xFFFFFF);
-
-            // ---- 6) wall-scanning sonar (bottom-right) -----------------------------
-            int r = Math.min(64, h / 5);
-            int cx = w - r - 24;
-            int cy = h - r - 52;
-            drawSonarWallScan(gg, mc, cx, cy, r, scout);
-
-            // ---- 7) vehicle heading indicator --------------------------------------
-            drawHeadingIndicator(gg, mc, cx, cy + r + 16, p, scout);
-
-            // ---- 8) key hints ------------------------------------------------------
             gg.drawCenteredString(mc.font,
-                    "Shift: exit   W/S: drive   A/D: steer   M: mode   Look: aim turret",
+                    powered ? "POWER ON   antenna up" : "POWER OFF   press O to boot systems",
+                    w / 2, 34, powered ? 0xFF66E8 : 0xAAAAAA);
+
+            if (powered) {
+                // ---- 6) wall-scanning sonar (bottom-right) ---------------------------
+                int r = Math.min(64, h / 5);
+                int cx = w - r - 24;
+                int cy = h - r - 52;
+                drawSonarWallScan(gg, mc, cx, cy, r, scout);
+
+                // ---- 7) vehicle heading indicator -------------------------------------
+                drawHeadingIndicator(gg, mc, cx, cy + r + 16, p, scout);
+            }
+
+            // ---- 8) key hints ---------------------------------------------------------
+            gg.drawCenteredString(mc.font,
+                    powered
+                            ? "Shift: exit   W/S: drive   A/D: steer   M: lens   O: power off"
+                            : "Shift: exit   W/S: drive   A/D: steer   O: power on",
                     w / 2, h - 20, 0xAAAAAA);
         });
     }
@@ -213,7 +233,12 @@ public final class ArgCameraController {
     }
 
     /** Top-left "● REC" + current mode, like a CCTV overlay. */
-    private static void drawRecBadge(net.minecraft.client.gui.GuiGraphics gg, Minecraft mc, int w) {
+    private static void drawRecBadge(net.minecraft.client.gui.GuiGraphics gg, Minecraft mc, int w,
+                                     boolean powered) {
+        if (!powered) {
+            gg.drawString(mc.font, "SYSTEM OFF", 12, 14, 0xFF666666, false);
+            return;
+        }
         boolean blink = (Minecraft.getInstance().level != null)
                 && ((Minecraft.getInstance().level.getGameTime() / 10) % 2 == 0);
         int red = blink ? 0xFFFF2A2A : 0xFFAA0000;
@@ -266,13 +291,13 @@ public final class ArgCameraController {
      */
     private static void drawSonarWallScan(net.minecraft.client.gui.GuiGraphics gg, Minecraft mc,
                                           int cx, int cy, int r, ScoutEntity scout) {
-        // rings / background
-        for (int i = 1; i <= 3; i++) {
-            int rr = r * i / 3;
-            gg.fill(cx - rr, cy - 1, cx + rr, cy + 1, 0x401E88E5);
-            gg.fill(cx - 1, cy - rr, cx + 1, cy + rr, 0x401E88E5);
-        }
-        gg.fill(cx - 1, cy - r, cx + 1, cy, 0x8021C4E8); // forward line
+        // ---- circular dial: outer ring + 1/3 ring + cross-hair (drawn as pixel arcs) ----
+        drawCircleRing(gg, cx, cy, r, 0xFF1E88E5);              // outer circle
+        drawCircleRing(gg, cx, cy, r * 2 / 3, 0x801E88E5);      // inner ring
+        gg.fill(cx - r, cy, cx + r, cy + 1, 0x601E88E5);         // horizontal axis
+        gg.fill(cx, cy - r, cx + 1, cy + r, 0x601E88E5);         // vertical axis
+        // faint radar sweep wedge (forward)
+        gg.fill(cx - 1, cy - r, cx + 1, cy, 0x8021C4E8);
 
         Vec3 center = scout.getEyePosition();
         float yaw = scout.getYRot();
@@ -312,6 +337,19 @@ public final class ArgCameraController {
         drawEntityBlips(gg, cx, cy, r, scout);
 
         gg.drawCenteredString(mc.font, "SONAR", cx, cy - r - 12, 0x7CE8FF);
+    }
+
+    /** Draws a thin circular ring (pixel arc) — the sonar dial is round, not a square grid. */
+    private static void drawCircleRing(net.minecraft.client.gui.GuiGraphics gg,
+                                       int cx, int cy, int radius, int color) {
+        if (radius <= 0) return;
+        int steps = Math.max(48, radius * 6);
+        for (int i = 0; i < steps; i++) {
+            double a = 2 * Math.PI * i / steps;
+            int x = cx + (int) Math.round(Math.cos(a) * radius);
+            int y = cy + (int) Math.round(Math.sin(a) * radius);
+            gg.fill(x, y, x + 2, y + 2, color);
+        }
     }
 
     /**

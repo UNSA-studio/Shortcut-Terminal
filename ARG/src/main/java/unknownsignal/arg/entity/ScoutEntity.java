@@ -1,5 +1,9 @@
 package unknownsignal.arg.entity;
 
+import com.arcanc.pulselib.content.animatable.AnimManagerKey;
+import com.arcanc.pulselib.content.animatable.PAnimatable;
+import com.arcanc.pulselib.content.animatable.PAnimationManager;
+import com.arcanc.pulselib.util.helpers.PLibHelper;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,14 +26,33 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** A land vehicle "mob" whose body is a full 3D GLB rendered by GemRender. Rideable + drivable. */
-public class ScoutEntity extends Monster {
+public class ScoutEntity extends Monster implements PAnimatable<ScoutEntity> {
+    /** PulseLib animation manager (entity-owned instance manager). */
+    private final PAnimationManager<ScoutEntity> animationManager;
+
     private static final EntityDataAccessor<Float> DATA_TURRET_YAW =
             SynchedEntityData.defineId(ScoutEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_TURRET_AIM =
             SynchedEntityData.defineId(ScoutEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Power state: when false the advanced systems (sonar, thermal/UV lens, antenna) are off. */
+    private static final EntityDataAccessor<Boolean> DATA_POWERED =
+            SynchedEntityData.defineId(ScoutEntity.class, EntityDataSerializers.BOOLEAN);
 
     public ScoutEntity(EntityType<? extends ScoutEntity> type, Level level) {
         super(type, level);
+        this.animationManager = PLibHelper.createManager(this);
+    }
+
+    /** PulseLib: returns the entity's animation manager for the given key. */
+    @Override
+    public PAnimationManager<ScoutEntity> getAnimationManager(AnimManagerKey key) {
+        return this.animationManager.getManager(key);
+    }
+
+    /** PulseLib: register animation controllers (none yet — the model renders without clips). */
+    @Override
+    public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<ScoutEntity> registrar) {
+        // Reserved for animation clips (antenna deploy, turret scan...) once the model shows up.
     }
 
     @Override
@@ -37,6 +60,16 @@ public class ScoutEntity extends Monster {
         super.defineSynchedData(builder);
         builder.define(DATA_TURRET_YAW, 0.0F);
         builder.define(DATA_TURRET_AIM, true);
+        builder.define(DATA_POWERED, false);
+    }
+
+    /** Power state of the scout's advanced systems (sonar, thermal/UV lens, antenna). */
+    public boolean isPowered() {
+        return this.entityData.get(DATA_POWERED);
+    }
+
+    public void setPowered(boolean powered) {
+        this.entityData.set(DATA_POWERED, powered);
     }
 
     /** Relative yaw (degrees) of the turret head vs the hull: 0 = straight forward. */
@@ -100,13 +133,15 @@ public class ScoutEntity extends Monster {
     /**
      * Camera mount point, measured in the GLB's model space (1 model unit = 1 block).
      *
-     * <p>The turret head (node 11, "Turret | faceted multi-camera optical head") pivots at
-     * (0, 2.377, 0.52). We seat the rider's EYES on that pivot so that, while the turret head
-     * rotates 360° following the player's view, the camera itself does not drift. +Z is forward.</p>
+     * <p>The main lens face is at z = 0.879 (node 11 "Turret | faceted multi-camera optical
+     * head", lens4). We seat the rider's EYES slightly <b>in front of the lens glass</b>
+     * (z = 0.95), NOT at the turret pivot (0, 2.377, 0.52) — putting the eye at the pivot
+     * inside the hull is what makes the view look like you are sitting in the cabin instead
+     * of behind a camera.</p>
      */
     public static final float CAMERA_X = 0.0F;
-    public static final float CAMERA_Y = 2.377F;
-    public static final float CAMERA_Z = 0.52F;
+    public static final float CAMERA_Y = 2.36F;
+    public static final float CAMERA_Z = 0.95F;
 
     /**
      * Seat the rider so his EYES land exactly on the turret lens — that gives a true
