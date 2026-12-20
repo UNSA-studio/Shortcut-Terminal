@@ -47,9 +47,6 @@ public final class ArgCameraController {
     private static final int SONAR_RAYS = 90;
 
     /** Lens mode cycle. */
-    /** GLB clip name for the antenna mast deploying (node 0 rotation channel). */
-    private static final String ANTENNA_CLIP = "Antenna \u2022 deploy from stowed position";
-
     public enum LensMode { NORMAL, THERMAL, UV }
 
     private static LensMode lensMode = LensMode.NORMAL;
@@ -99,14 +96,7 @@ public final class ArgCameraController {
         if (p == null) return;
         ScoutEntity scout = currentScout();
         if (KEY_POWER.consumeClick() && scout != null) {
-            boolean on = !scout.isPowered();
-            scout.setPowered(on);
-            // booting raises the antenna (ONCE dry clip), powering off resets back to rest
-            if (on) {
-                ScoutModelBake.playClip(ANTENNA_CLIP, false);
-            } else {
-                ScoutModelBake.resetClip(ANTENNA_CLIP);
-            }
+            scout.setPowered(!scout.isPowered());
         }
         if (KEY_LENS.consumeClick() && scout != null && scout.isPowered()) {
             lensMode = LensMode.values()[(lensMode.ordinal() + 1) % LensMode.values().length];
