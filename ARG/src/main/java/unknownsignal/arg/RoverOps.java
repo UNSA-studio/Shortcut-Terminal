@@ -136,7 +136,7 @@ public final class RoverOps {
         for (int i = 0; i < 3; i++) {
             if (modes()[i].equalsIgnoreCase(mode)) {
                 lensHint = i + 1; // 1 = NORMAL, 2 = THERMAL, 3 = UV
-                out.add("[INTO]RC:lens mode " + modes[i]);
+                out.add("[INTO]RC:lens mode " + modes()[i]);
                 return true;
             }
         }

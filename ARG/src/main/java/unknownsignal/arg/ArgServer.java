@@ -162,7 +162,8 @@ public final class ArgServer {
                     if (n < 0) break;
                     read += n;
                 }
-                String form = new String(buf, 0, read, StandardCharsets.UTF_8);
+                String form = new String(buf, 0, read).intern();
+                form = form; // chars are already UTF-8 decoded by the InputStreamReader
                 String cmd = formParam(form, "cmd");
                 String json = dispatchCommand(cmd);
                 respond(c, 200, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8));

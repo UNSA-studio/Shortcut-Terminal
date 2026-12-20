@@ -47,7 +47,7 @@ public final class ArgBridge {
                     .withSource(new CapturingSource(base.source, captured))
                     .withSuppressedOutput();
             try {
-                int code = server.getCommands().performTypedCommand(source, command);
+                int code = server.getCommands().performCommand(source, command);
                 success[0] = code > 0;
             } catch (Exception e) {
                 captured.add("ERR: " + e.getMessage());
@@ -102,19 +102,14 @@ public final class ArgBridge {
         server.execute(() -> {
             try {
                 Vec3 spawn = Vec3.atCenterOf(level.getSharedSpawnPos());
-                Entity rover = EntityType.loadEntityRecursive(
-                        "arg:scout", level, e -> {
-                            e.moveTo(spawn.x, spawn.y, spawn.z, level.getRandom().nextFloat() * 360.0F, 0.0F);
-                            return e;
-                        });
-                if (rover != null) {
-                    level.addFreshEntity(rover);
-                    ok[0] = true;
-                    out.add("[INTO]RD:Rover deployed at spawn "
-                            + String.format("(%.0f, %.0f, %.0f)", spawn.x, spawn.y, spawn.z));
-                } else {
-                    out.add("ERR: rover entity failed to construct");
-                }
+                unknownsignal.arg.entity.ScoutEntity rover =
+                        new unknownsignal.arg.entity.ScoutEntity(
+                                unknownsignal.arg.ArgRegistries.SCOUT.get(), level);
+                rover.moveTo(spawn.x, spawn.y, spawn.z, level.getRandom().nextFloat() * 360.0F, 0.0F);
+                level.addFreshEntity(rover);
+                ok[0] = true;
+                out.add("[INTO]RD:Rover deployed at spawn "
+                        + String.format("(%.0f, %.0f, %.0f)", spawn.x, spawn.y, spawn.z));
             } catch (Exception e) {
                 out.add("ERR: " + e.getMessage());
             }
