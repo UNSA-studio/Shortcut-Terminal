@@ -148,9 +148,42 @@ public class ScoutEntity extends Monster {
     /** Vertical drift damping. */
     private static final float PITCH_DAMP = 0.95F;
 
+    // ---- remote autopilot (web terminal "rc" instructions) ----------------------------
+    /**
+     * Pending remote turns/ drives. The autopilot replays the exact same driving physics as a
+     * rider: stationary steering = STEER_RATE * 0.45 deg/tick (what A/D does without W),
+     * driving = DRIVE_SPEED with the same S-speed factor — so remote movement feels identical
+     * to sitting in the seat.
+     */
+    private float remoteTurnRemaining = 0.0F; // degrees; + = yaw increase (= right)
+    private double remoteDriveRemaining = 0.0D; // blocks; + = forward
+
+    /** Queues a hull turn. Positive degrees turn right (MC yaw grows clockwise). */
+    public void remoteTurn(float degrees) {
+        remoteTurnRemaining += degrees;
+    }
+
+    /** Queues forward/backward travel in blocks along the current heading. */
+    public void remoteDrive(double blocks) {
+        remoteDriveRemaining += blocks;
+    }
+
+    /** Cancels any pending remote task (rc stop). */
+    public void remoteStop() {
+        remoteTurnRemaining = 0.0F;
+        remoteDriveRemaining = 0.0D;
+    }
+
+    /** True while the remote autopilot still has turns/drives to replay. */
+    public boolean hasRemoteTask() {
+        return remoteTurnRemaining != 0.0F || remoteDriveRemaining != 0.0D;
+    }
+
     /**
      * Steering: A/D turn the hull, W/S drive along the hull's heading. The turret head follows the
      * rider's view (relative yaw vs the hull, 360° free) so the player aims by looking around.
+     * When no one is driving but the web terminal queued a remote task, the autopilot branch
+     * replays the same physics below.
      */
     @Override
     public void travel(Vec3 travelVector) {
@@ -174,6 +207,33 @@ public class ScoutEntity extends Monster {
             // drive along the hull heading only
             this.setSpeed(DRIVE_SPEED * (rider.zza > 0 ? 1.0F : 0.7F));
             super.travel(new Vec3(0.0D, 0.0D, rider.zza));
+        } else if (!this.level().isClientSide && this.hasRemoteTask()) {
+            if (this.remoteTurnRemaining != 0.0F) {
+                // stationary steering rate — identical to pressing A/D without W
+                float maxStep = STEER_RATE * 0.45F;
+                float step = Math.signum(this.remoteTurnRemaining)
+                        * Math.min(Math.abs(this.remoteTurnRemaining), maxStep);
+                this.remoteTurnRemaining -= step;
+                this.setYRot(this.getYRot() + step);
+                this.yRotO = this.getYRot();
+                this.setRot(this.getYRot(), this.getXRot());
+                this.yBodyRot = this.getYRot();
+                this.yHeadRot = this.yBodyRot;
+                // keep the lens locked on its world direction while the hull rotates under it
+                this.setTurretYaw(this.getTurretYaw() - step);
+                if (Math.abs(this.remoteTurnRemaining) < 0.05F) this.remoteTurnRemaining = 0.0F;
+                this.setSpeed(0.0F);
+                super.travel(new Vec3(0.0D, 0.0D, 0.0D));
+            } else {
+                boolean forward = this.remoteDriveRemaining > 0;
+                double ox = this.getX(), oz = this.getZ();
+                this.setSpeed(DRIVE_SPEED * (forward ? 1.0F : 0.7F));
+                super.travel(new Vec3(0.0D, 0.0D, forward ? 1.0D : -1.0D));
+                double dx = this.getX() - ox, dz = this.getZ() - oz;
+                double moved = Math.sqrt(dx * dx + dz * dz);
+                this.remoteDriveRemaining -= Math.signum(this.remoteDriveRemaining) * moved;
+                if (Math.abs(this.remoteDriveRemaining) < 0.05D) this.remoteDriveRemaining = 0.0D;
+            }
         } else {
             super.travel(travelVector);
         }

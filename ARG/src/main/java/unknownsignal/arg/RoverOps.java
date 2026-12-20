@@ -41,11 +41,11 @@ public final class RoverOps {
         switch (tok[0]) {
             case "forward", "f", "w" -> { return drive(scout, parseCount(tok), out); }
             case "back", "b", "s" -> { return drive(scout, -parseCount(tok), out); }
-            case "left", "l" -> { return turn(scout, +parseAngle(tok, DEFAULT_TURN), out); }
-            case "right", "r" -> { return turn(scout, -parseAngle(tok, DEFAULT_TURN), out); }
+            // MC yaw grows clockwise (0 = +Z): yaw+ = right, yaw- = left.
+            case "left", "l" -> { return turn(scout, -parseAngle(tok, DEFAULT_TURN), out); }
+            case "right", "r" -> { return turn(scout, +parseAngle(tok, DEFAULT_TURN), out); }
             case "stop" -> {
-                scout.setSpeed(0.0F);
-                scout.getNavigation().stop();
+                scout.remoteStop();
                 return ack(out);
             }
             case "stc" -> { return pitchLens(scout, parseSigned(tok), out); }
@@ -69,20 +69,19 @@ public final class RoverOps {
     private static boolean drive(unknownsignal.arg.entity.ScoutEntity scout, int blocks,
                                  List<String> out) {
         if (blocks == 0) { out.add("ERR: step count must be non-zero"); return false; }
-        double rad = Math.toRadians(scout.getYRot());
-        double dx = Math.sin(rad) * STEP_BLOCKS * blocks;
-        double dz = Math.cos(rad) * STEP_BLOCKS * blocks;
-        var target = scout.position().add(dx, 0, dz);
-        scout.getNavigation().moveTo(target.x, target.y, target.z, 1.0);
+        // queued on the entity's remote autopilot: replayed tick-by-tick at DRIVE_SPEED,
+        // the exact speed a rider gets — so remote movement matches the in-seat feel.
+        scout.remoteDrive(blocks);
         out.add("[INTO]RC:moving " + Math.abs(blocks) + (blocks > 0 ? " forward" : " back"));
         return true;
     }
 
     private static boolean turn(unknownsignal.arg.entity.ScoutEntity scout, float degrees,
                                 List<String> out) {
-        scout.setYRot(scout.getYRot() + degrees);
-        scout.setTurretYaw(scout.getTurretYaw() + degrees);
-        out.add("[INTO]RC:turned " + (degrees > 0 ? "left " : "right ") + Math.abs((int) degrees) + "°");
+        // queued on the autopilot: stationary steer rate STEER_RATE*0.45 deg/tick, exactly
+        // what a rider gets pressing A/D without W — a 90° turn takes ~13 ticks (~0.65 s).
+        scout.remoteTurn(degrees);
+        out.add("[INTO]RC:turning " + (degrees > 0 ? "right " : "left ") + Math.abs((int) degrees) + "°");
         return true;
     }
 
