@@ -184,25 +184,15 @@ public class ScoutEntity extends Monster {
     /**
      * Neutralizes whatever MoveControl operation is still pending (e.g. the target of an old
      * navigation.moveTo) — otherwise moveControl.tick() keeps rotating the hull toward that stale
-     * point even after navigation.stop(), which is exactly the "crazy U-turn" bug.
+     * point even after navigation.stop(), which is exactly the "crazy U-turn" bug. Called when a
+     * remote task is queued AND every autopilot tick, so no stale MOVE_TO can ever fight us.
+     * (Mob.serverAiStep() is final in 1.21.1 — this is the supported way to keep AI hands off.)
      */
     private void clearStaleMovement() {
         if (!this.level().isClientSide) {
             this.getNavigation().stop();
             this.getMoveControl().setWantedPosition(this.getX(), this.getY(), this.getZ(), 0.0D);
         }
-    }
-
-    /**
-     * While a remote task is queued the AI is fully silent: no goals (LookAtPlayer /
-     * RandomLookAround), no lookControl, no moveControl, no navigation — the autopilot owns the
-     * hull. serverAiStep() runs from LivingEntity.aiStep() BEFORE travel() every tick, so
-     * skipping it here is the only way the queued physics can't be overruled mid-tick.
-     */
-    @Override
-    public void serverAiStep() {
-        if (this.hasRemoteTask()) return;
-        super.serverAiStep();
     }
 
     /**
