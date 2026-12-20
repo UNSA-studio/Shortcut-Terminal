@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import unknownsignal.arg.ArgMod;
 import unknownsignal.arg.entity.ScoutEntity;
 
@@ -32,6 +33,15 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
     private static final ResourceLocation TEXTURE_FALLBACK =
             ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "textures/entity/scout.png");
 
+    // ---- turret aiming ----------------------------------------------------------------
+    /** Cached turret node index in the parsed GLB (node 11 "Turret | faceted multi-camera..."). */
+    private static GlbModel turretCacheKey;
+    private static int turretNodeIdx = -1;
+    /** Client-side smoothing: synced turret yaw updates at tick rate; lerp between ticks. */
+    private static int turretSmoothEntityId = Integer.MIN_VALUE;
+    private static int turretSmoothTick = Integer.MIN_VALUE;
+    private static float turretYawPrev, turretYawCurr;
+
     public ScoutPolarisRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 1.4F;
@@ -40,6 +50,7 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
     @Override
     public void render(ScoutEntity entity, float entityYaw, float partialTick,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        lastPartialTick = partialTick;
         ScoutModelBake.bakeIfNeeded();
         GlbModel model = ScoutModelBake.glbModel();
         if (model == null) return;
@@ -56,8 +67,10 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
         poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getYRot()));
 
         float scale = ScoutModelBake.glbScale();
+        float turretYaw = smoothedTurretYaw(entity);
+        int turretNode = turretNodeOf(model);
         for (int root : model.sceneRoots) {
-            walk(model, root, null, scale, anim, poseStack, buffer, packedLight);
+            walk(model, root, null, scale, anim, turretNode, turretYaw, poseStack, buffer, packedLight);
         }
 
         poseStack.popPose();
@@ -66,12 +79,14 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
 
     /** Recursive node walk: compose world matrix, draw this node's meshes, then children. */
     private static void walk(GlbModel model, int nodeIdx, float[] parent, float scale,
-                             GlbAnimationController anim, PoseStack poseStack,
-                             MultiBufferSource buffer, int packedLight) {
+                             GlbAnimationController anim, int turretNode, float turretYaw,
+                             PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         if (nodeIdx < 0 || nodeIdx >= model.nodes.size()) return;
         GlbModel.Node node = model.nodes.get(nodeIdx);
 
-        float[] world = composeWorld(node, nodeIdx, parent, scale, anim);
+        // extra yaw is applied at the turret head's own pivot (its translation origin)
+        float extraYaw = nodeIdx == turretNode ? turretYaw : 0.0F;
+        float[] world = composeWorld(node, nodeIdx, parent, scale, anim, extraYaw);
 
         for (int mi : node.meshes) {
             if (mi < 0 || mi >= model.meshes.size()) continue;
@@ -82,7 +97,7 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
             }
         }
         for (int c : node.children) {
-            walk(model, c, world, scale, anim, poseStack, buffer, packedLight);
+            walk(model, c, world, scale, anim, turretNode, turretYaw, poseStack, buffer, packedLight);
         }
     }
 
@@ -149,7 +164,7 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
     // Ported from Polaris GlbModel.composeWorld / translate / scale / quaternion / mul4.
 
     private static float[] composeWorld(GlbModel.Node n, int nodeIdx, float[] parent,
-                                        float scale, GlbAnimationController anim) {
+                                        float scale, GlbAnimationController anim, float extraYawDeg) {
         float[] animT = anim != null ? anim.translation(nodeIdx) : null;
         float[] animR = anim != null ? anim.rotation(nodeIdx) : null;
         float[] animS = anim != null ? anim.scale(nodeIdx) : null;
@@ -160,6 +175,9 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
             local[4] *= scale; local[5] *= scale; local[6] *= scale;
             local[8] *= scale; local[9] *= scale; local[10] *= scale;
             local[12] *= scale; local[13] *= scale; local[14] *= scale;
+            if (extraYawDeg != 0.0F) {
+                local = mul4(local, rotY4(extraYawDeg));
+            }
             return parent == null ? local : mul4(parent, local);
         }
 
@@ -167,10 +185,64 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
         float[] r = animR != null ? animR : n.rotation != null ? n.rotation : new float[]{0, 0, 0, 1};
         float[] s = animS != null ? animS : n.scale != null ? n.scale : new float[]{1, 1, 1};
 
-        float[] local = mul4(mul4(translate4(t, scale), quaternionMatrix(r[0], r[1], r[2], r[3])),
-                scale4(s, scale));
+        float[] local = translate4(t, scale);
+        if (extraYawDeg != 0.0F) {
+            local = mul4(local, rotY4(extraYawDeg));
+        }
+        local = mul4(local, quaternionMatrix(r[0], r[1], r[2], r[3]));
+        local = mul4(local, scale4(s, scale));
         return parent == null ? local : mul4(parent, local);
     }
+
+    /** Column-major yaw rotation around +Y (same handedness as Polaris' matrices). */
+    private static float[] rotY4(float deg) {
+        float rad = (float) Math.toRadians(deg);
+        float c = (float) Math.cos(rad), s = (float) Math.sin(rad);
+        return new float[]{c, 0, -s, 0,  0, 1, 0, 0,  s, 0, c, 0,  0, 0, 0, 1};
+    }
+
+    /** Finds the multi-camera optical head node once per parsed model. */
+    private static int turretNodeOf(GlbModel model) {
+        if (turretCacheKey == model) return turretNodeIdx;
+        turretCacheKey = model;
+        turretNodeIdx = -1;
+        for (int i = 0; i < model.nodes.size(); i++) {
+            GlbModel.Node n = model.nodes.get(i);
+            if (n.name == null) continue;
+            if (n.name.contains("optical head") || (n.name.contains("Turret") && n.name.contains("multi-camera"))) {
+                turretNodeIdx = i;
+                break;
+            }
+        }
+        return turretNodeIdx;
+    }
+
+    /**
+     * Smoothed turret yaw: synced data updates at tick rate, so keep the previous tick's
+     * value and interpolate with partialTick. MC yaw (clockwise, 0 = +Z) must be negated
+     * to match the model-space rotation used for the hull (see render()).
+     */
+    private static float smoothedTurretYaw(ScoutEntity entity) {
+        int id = entity.getId();
+        int tc = entity.tickCount;
+        if (id != turretSmoothEntityId) {
+            turretSmoothEntityId = id;
+            turretSmoothTick = tc;
+            turretYawPrev = entity.getTurretYaw();
+            turretYawCurr = turretYawPrev;
+        } else if (tc != turretSmoothTick) {
+            turretSmoothTick = tc;
+            turretYawPrev = turretYawCurr;
+            turretYawCurr = entity.getTurretYaw();
+        }
+        return -Mth.rotLerp(partialTickSafe(entity), turretYawPrev, turretYawCurr);
+    }
+
+    private static float partialTickSafe(ScoutEntity entity) {
+        return entity.tickCount == turretSmoothTick ? lastPartialTick : 1.0F;
+    }
+
+    private static float lastPartialTick;
 
     private static float[] translate4(float[] t, float scale) {
         return new float[]{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0,
