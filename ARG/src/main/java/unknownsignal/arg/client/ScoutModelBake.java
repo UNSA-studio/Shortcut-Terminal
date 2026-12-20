@@ -6,6 +6,8 @@ import com.levodoubt.objuilder.core.GlbModel;
 import com.levodoubt.objuilder.core.GlbParser;
 import com.levodoubt.objuilder.core.ObjMesh;
 import com.levodoubt.objuilder.core.Voxelizer;
+import com.levodoubt.objuilder.client.GlbAnimationManager;
+import com.levodoubt.objuilder.animation.GlbAnimationController;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -106,10 +108,35 @@ public final class ScoutModelBake {
 
             DomainModelCache.bake(id, domains, sprite, texMap);
             modelId = id;
+            // Polaris's animation driver: register the model so tick()/trigger() can rebuild geometry
+            // from the GLB animation clips (e.g. the antenna deploy). Skip if the model has no clips.
+            try {
+                boolean anim = GlbAnimationManager.register(id, model, GLB_SCALE, sprite, texMap, false);
+                ArgMod.LOGGER.info("ARG scout animation registered: {}", anim);
+            } catch (Throwable t) {
+                ArgMod.LOGGER.warn("ARG scout animation registration failed", t);
+            }
             ArgMod.LOGGER.info("ARG scout GLB baked into Polaris domain cache, modelId={}", id);
         } catch (Throwable t) {
             failed = true;
             ArgMod.LOGGER.error("ARG scout GLB bake failed", t);
+        }
+    }
+
+    /**
+     * Plays one of the GLB's animation clips on the baked scout model (e.g. the antenna deploy).
+     *
+     * @param clipName the clip name inside the GLB (e.g. "Antenna · deploy from stowed position")
+     * @param loop     true = loop the clip, false = play once
+     */
+    public static void playClip(String clipName, boolean loop) {
+        if (modelId < 0) return;
+        try {
+            GlbAnimationManager.trigger(modelId, clipName,
+                    loop ? GlbAnimationController.PlayMode.LOOP : GlbAnimationController.PlayMode.ONCE,
+                    1.0F, 0.0F);
+        } catch (Throwable t) {
+            ArgMod.LOGGER.warn("ARG scout animation trigger failed: {}", clipName, t);
         }
     }
 
