@@ -6,6 +6,7 @@ import com.levodoubt.objuilder.core.GlbModel;
 import com.levodoubt.objuilder.core.GlbParser;
 import com.levodoubt.objuilder.core.ObjMesh;
 import com.levodoubt.objuilder.core.Voxelizer;
+import com.levodoubt.objuilder.animation.GlbAnimationController;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -37,6 +38,14 @@ public final class ScoutModelBake {
     /** Model id in the Polaris cache; -1 until the bake succeeds. */
     private static int modelId = -1;
     private static boolean failed;
+
+    // ---- live node-animation state (used by ScoutPolarisRenderer) ---------------
+    /** Parsed GLB model (nodes/meshes/primitives/animation channels). */
+    private static GlbModel glbModel;
+    /** Material index -> registered texture ResourceLocation. */
+    private static Map<Integer, ResourceLocation> textureMap;
+    /** Polaris' clip player: update(t) writes per-node TRS overrides. */
+    private static GlbAnimationController animController;
 
     private ScoutModelBake() {}
 
@@ -106,11 +115,54 @@ public final class ScoutModelBake {
 
             DomainModelCache.bake(id, domains, sprite, texMap);
             modelId = id;
+            // keep the live references for the node-animation renderer
+            glbModel = model;
+            textureMap = texMap;
+            animController = new GlbAnimationController(model);
+            animController.pauseAll(); // start at rest pose; clip is triggered on power-on
             ArgMod.LOGGER.info("ARG scout GLB baked into Polaris domain cache, modelId={}", id);
         } catch (Throwable t) {
             failed = true;
             ArgMod.LOGGER.error("ARG scout GLB bake failed", t);
         }
+    }
+
+    // ---- live animation API -----------------------------------------------------------
+
+    public static GlbModel glbModel() { return glbModel; }
+    public static Map<Integer, ResourceLocation> textureMap() { return textureMap; }
+    public static GlbAnimationController anim() { return animController; }
+    public static float glbScale() { return GLB_SCALE; }
+
+    /**
+     * Plays one of the GLB's animation clips (e.g. the antenna deploy).
+     *
+     * <p>The controller is driven directly by the renderer each frame
+     * ({@code anim.update(t)}), then node TRS overrides are applied while walking the node tree
+     * and vertices are pushed to a VertexConsumer — no per-frame re-bake.</p>
+     *
+     * @param clipName name of the clip inside the GLB
+     * @param loop     true = loop, false = play once (stops on the last frame)
+     */
+    public static void playClip(String clipName, boolean loop) {
+        if (animController == null) return;
+        float now = currentTimeSeconds();
+        animController.play(clipName,
+                loop ? GlbAnimationController.PlayMode.LOOP : GlbAnimationController.PlayMode.ONCE,
+                now, 1.0F);
+    }
+
+    /** Clears the clip's channel outputs so the model returns to its rest pose. */
+    public static void resetClip(String clipName) {
+        if (animController == null) return;
+        animController.reset(clipName);
+    }
+
+    /** The animation clock Polaris uses: (gameTime + partial) / 20. */
+    public static float currentTimeSeconds() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return 0.0F;
+        return mc.level.getGameTime() / 20.0F;
     }
 
     /** Reads the GLB bytes straight out of the mod jar and parses them with Polaris. */
