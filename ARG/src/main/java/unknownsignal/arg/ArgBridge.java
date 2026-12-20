@@ -47,7 +47,9 @@ public final class ArgBridge {
                     .withSource(new CapturingSource(base.source, captured))
                     .withSuppressedOutput();
             try {
-                int code = server.getCommands().performCommand(source, command);
+                var dispatcher = server.getCommands().getDispatcher();
+                var parse = dispatcher.parse(command, source);
+                int code = dispatcher.execute(parse);
                 success[0] = code > 0;
             } catch (Exception e) {
                 captured.add("ERR: " + e.getMessage());
