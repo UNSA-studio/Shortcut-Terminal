@@ -1,9 +1,5 @@
 package unknownsignal.arg.entity;
 
-import com.arcanc.pulselib.content.animatable.AnimManagerKey;
-import com.arcanc.pulselib.content.animatable.PAnimatable;
-import com.arcanc.pulselib.content.animatable.PAnimationManager;
-import com.arcanc.pulselib.util.helpers.PLibHelper;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,9 +22,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** A land vehicle "mob" whose body is a full 3D GLB rendered by GemRender. Rideable + drivable. */
-public class ScoutEntity extends Monster implements PAnimatable<ScoutEntity> {
-    /** PulseLib animation manager (entity-owned instance manager). */
-    private final PAnimationManager<ScoutEntity> animationManager;
+public class ScoutEntity extends Monster {
 
     private static final EntityDataAccessor<Float> DATA_TURRET_YAW =
             SynchedEntityData.defineId(ScoutEntity.class, EntityDataSerializers.FLOAT);
@@ -40,19 +34,6 @@ public class ScoutEntity extends Monster implements PAnimatable<ScoutEntity> {
 
     public ScoutEntity(EntityType<? extends ScoutEntity> type, Level level) {
         super(type, level);
-        this.animationManager = PLibHelper.createManager(this);
-    }
-
-    /** PulseLib: returns the entity's animation manager for the given key. */
-    @Override
-    public PAnimationManager<ScoutEntity> getAnimationManager(AnimManagerKey key) {
-        return this.animationManager.getManager(key);
-    }
-
-    /** PulseLib: register animation controllers (none yet — the model renders without clips). */
-    @Override
-    public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<ScoutEntity> registrar) {
-        // Reserved for animation clips (antenna deploy, turret scan...) once the model shows up.
     }
 
     @Override

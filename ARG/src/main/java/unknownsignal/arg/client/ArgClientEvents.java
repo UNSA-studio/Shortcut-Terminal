@@ -21,6 +21,6 @@ public final class ArgClientEvents {
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ArgRegistries.SCOUT.get(), ScoutPulseRenderer::new);
+        event.registerEntityRenderer(ArgRegistries.SCOUT.get(), ScoutPolarisRenderer::new);
     }
 }

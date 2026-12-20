@@ -15,9 +15,11 @@ repositories {
 }
 
 dependencies {
-    // PulseLib (modid pulselib) — a vanilla-shader GLB/glTF renderer + animation library.
-    // Its shaders are vsh/fsh only (no compute), so it runs on low-end mobile GPUs.
-    compileOnly files('libs/pulselib-1.21.1-neoforge-1.2.0.jar')
+    // Polaris Obj Importer (modid obj_importer) — a vanilla-vertex GLB/OBJ renderer.
+    // No compute shaders, no instanced draws — vanilla RenderType + VertexConsumer only.
+    compileOnly files(
+            'libs/obj_importer-0.5.0.jar'
+    )
 }
 
 neoForge {
