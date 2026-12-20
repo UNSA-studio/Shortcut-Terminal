@@ -150,10 +150,11 @@ public final class ArgCameraController {
             boolean powered = scout.isPowered();
 
             // ---- 1) lens mode filter (only when powered) -----------------------------
-            if (powered) applyLensFilter(gg, w, h, p);
+            if (powered) applyLensFilter(mc, gg, w, h, p);
 
             // ---- 2) camera noise (per-pixel film grain, cheap hash) ------------------
-            if (powered) drawNoise(gg, w, h);
+            // thermal already reads as a sensor image; the film grain is the visible-camera look
+            if (powered && lensMode != LensMode.THERMAL) drawNoise(gg, w, h);
 
             // ---- 3) REC indicator + mode label (top-left) ----------------------------
             drawRecBadge(gg, mc, w, powered);
@@ -196,21 +197,14 @@ public final class ArgCameraController {
 
     // ================================================================ filters
 
-    /** Cheap fullscreen tints: NORMAL = nothing, THERMAL = heat palette, UV = violet haze. */
-    private static void applyLensFilter(net.minecraft.client.gui.GuiGraphics gg, int w, int h,
-                                        LocalPlayer p) {
-        int col;
+    /** Lens filters: NORMAL = nothing, THERMAL = real heat-image scanner, UV = violet haze. */
+    private static void applyLensFilter(Minecraft mc, net.minecraft.client.gui.GuiGraphics gg,
+                                        int w, int h, LocalPlayer p) {
         switch (lensMode) {
-            case THERMAL -> {
-                // heat-map: strong red-orange, darker corners of the "image"
-                col = 0x66FF3300;
-                gg.fill(0, 0, w, h, col);
-                gg.fill(0, 0, w, h, 0x3300AAFF); // cyan-ish residual for deep shadow
-            }
+            case THERMAL -> ThermalScanner.render(mc, gg, w, h, 0.0F);
             case UV -> {
                 // ultraviolet: violet/purple haze
-                col = 0x55AA22FF;
-                gg.fill(0, 0, w, h, col);
+                gg.fill(0, 0, w, h, 0x55AA22FF);
             }
             default -> {
                 // NORMAL: nothing
