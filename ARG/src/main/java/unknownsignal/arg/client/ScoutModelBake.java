@@ -165,6 +165,57 @@ public final class ScoutModelBake {
         return mc.level.getGameTime() / 20.0F;
     }
 
+    // ---- antenna play state (seamless forward/reverse playback) ----------------------
+    /** +1 = deploying, -1 = retracting, 0 = at rest. */
+    private static int antennaDir = 0;
+    /** Game-clock anchor of the last play() call (see {@link #currentTimeSeconds()}). */
+    private static float antennaClockAnchor;
+
+    /** Current antenna clip position in seconds, clamped to [0, clip duration]. */
+    public static float antennaProgress() {
+        if (animController == null || antennaDir == 0) return 0.0F;
+        float d = animController.duration();
+        float now = currentTimeSeconds();
+        float p = antennaDir > 0 ? now - antennaClockAnchor : antennaClockAnchor - now;
+        return Math.max(0.0F, Math.min(d, p));
+    }
+
+    /**
+     * Deploys the antenna, resuming from the current pose (mid-retract continues upward).
+     * Polaris ONCE mode: clip position = now - startTime, so anchor = now - progress.
+     */
+    public static void deployAntenna(String clipName) {
+        if (animController == null) return;
+        float now = currentTimeSeconds();
+        float p = antennaProgress();
+        antennaDir = 1;
+        antennaClockAnchor = now - p;
+        animController.play(clipName, GlbAnimationController.PlayMode.ONCE, antennaClockAnchor, 1.0F);
+    }
+
+    /**
+     * Stows the antenna by playing the same clip in reverse (speed -1.0).
+     * Polaris ONCE mode: position = startTime - now, decreasing to the first frame.
+     * Resumes from the current pose so it never snaps.
+     */
+    public static void stowAntenna(String clipName) {
+        if (animController == null) return;
+        float d = animController.duration();
+        if (d <= 0.0F) { // no clips in the GLB: fall back to snapping to rest
+            animController.reset(clipName);
+            antennaDir = 0;
+            return;
+        }
+        float now = currentTimeSeconds();
+        float p = antennaProgress();
+        antennaDir = -1;
+        // Polaris pins ONCE clips at the last frame once lt >= duration. Starting the reverse
+        // exactly at p == d would trip done=true on the first update and freeze the pose, so
+        // back the anchor off by 1 ms (visually identical, but lt < d so playback actually runs).
+        antennaClockAnchor = now + Math.min(p, d - 1.0e-3F);
+        animController.play(clipName, GlbAnimationController.PlayMode.ONCE, antennaClockAnchor, -1.0F);
+    }
+
     /** Reads the GLB bytes straight out of the mod jar and parses them with Polaris. */
     private static GlbModel loadGlb() throws Exception {
         try (InputStream in = ScoutModelBake.class.getClassLoader()
