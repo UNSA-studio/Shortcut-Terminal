@@ -131,12 +131,34 @@ public final class ScoutModelBake {
      */
     public static void playClip(String clipName, boolean loop) {
         if (modelId < 0) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        // Polaris's tick() feeds (gameTime + partial) / 20 as its time base, so startTime
+        // must be on that same clock. Signature: trigger(modelId, name, mode, startTime, speed).
+        // (The earlier call passed (1.0, 0.0) — that meant startTime=1s and speed=0, which pinned
+        // the clip at frame 0 forever; isAnimating() stayed true and every frame re-flattened the
+        // whole model -> the car turned into garbage/the frame collapsed.)
+        float now = mc.level.getGameTime() / 20.0F;
         try {
             GlbAnimationManager.trigger(modelId, clipName,
                     loop ? GlbAnimationController.PlayMode.LOOP : GlbAnimationController.PlayMode.ONCE,
-                    1.0F, 0.0F);
+                    now, 1.0F);
         } catch (Throwable t) {
             ArgMod.LOGGER.warn("ARG scout animation trigger failed: {}", clipName, t);
+        }
+    }
+
+    /**
+     * Resets a clip back to the model's rest pose (the pose baked into the GLB nodes).
+     * Used when powering the scout off: clears the animation channels and lets one rebuild drop
+     * the antenna back to its stowed position.
+     */
+    public static void resetClip(String clipName) {
+        if (modelId < 0) return;
+        try {
+            GlbAnimationManager.resetByName(clipName);
+        } catch (Throwable t) {
+            ArgMod.LOGGER.warn("ARG scout animation reset failed: {}", clipName, t);
         }
     }
 

@@ -101,8 +101,12 @@ public final class ArgCameraController {
         if (KEY_POWER.consumeClick() && scout != null) {
             boolean on = !scout.isPowered();
             scout.setPowered(on);
-            // booting raises the antenna (GLB clip); powering off stows it again
-            ScoutModelBake.playClip(ANTENNA_CLIP, !on);
+            // booting raises the antenna (ONCE dry clip), powering off resets back to rest
+            if (on) {
+                ScoutModelBake.playClip(ANTENNA_CLIP, false);
+            } else {
+                ScoutModelBake.resetClip(ANTENNA_CLIP);
+            }
         }
         if (KEY_LENS.consumeClick() && scout != null && scout.isPowered()) {
             lensMode = LensMode.values()[(lensMode.ordinal() + 1) % LensMode.values().length];
