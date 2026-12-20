@@ -119,25 +119,60 @@ public class ScoutEntity extends Monster {
      * (z = 0.95), NOT at the turret pivot (0, 2.377, 0.52) — putting the eye at the pivot
      * inside the hull is what makes the view look like you are sitting in the cabin instead
      * of behind a camera.</p>
+     *
+     * <p>These offsets are relative to the <b>turret</b> (they rotate with the turret head),
+     * not the hull: the rider sits ON the camera rig, so when the head turns the rider rides
+     * along and never gets clipped by the rotating turret mesh. See {@link #positionRider}.</p>
      */
     public static final float CAMERA_X = 0.0F;
     public static final float CAMERA_Y = 2.36F;
     public static final float CAMERA_Z = 0.95F;
+    /** Turret pivot in GLB space (node 11 translation) — the seat orbits around this point. */
+    public static final float TURRET_PIVOT_X = 0.0F;
+    public static final float TURRET_PIVOT_Y = 2.377F;
+    public static final float TURRET_PIVOT_Z = 0.52F;
 
     /**
-     * Seat the rider so his EYES land exactly on the turret lens — that gives a true
-     * in-vehicle first-person camera (the vanilla camera uses the passenger's eye position).
+     * Seat the rider so his EYES land exactly on the turret lens — and keep the seat attached
+     * to the turret, so the rider orbits the turret pivot together with the rotating head.
+     *
+     * <p>Entity.tick() calls {@code vehicle.positionRider(this)} every tick, so this runs each
+     * frame and the seat always follows the current turret yaw. (An earlier version anchored the
+     * seat in hull space: the turret turned but the rider didn't, so the head swept through the
+     * player — clipping.)</p>
+     *
+     * <p>The seat is now anchored to the <b>turret</b>: the offset (CAMERA_* - TURRET_PIVOT_*)
+     * is rotated by {@code hullYaw + turretYaw} around the turret pivot, mirroring exactly the
+     * renderer: poseStack uses {@code Axis.YP.rotationDegrees(-yaw)} and the turret node gets
+     * {@code rotY4(-turretYaw)}. So the rider's eye point follows the moving head instead of
+     * sitting in its sweep path (which is what caused the head to clip through the player).</p>
+     *
+     * <p>Sign convention: {@code rotY4(θ)} maps (x,z) → (x·cosθ + z·sinθ, −x·sinθ + z·cosθ)
+     * (column-major). Both the pivot placement and the turret offset use θ = −yaw, matching the
+     * renderer 1:1.</p>
      */
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction callback) {
         if (!this.hasPassenger(passenger)) return;
-        double rad = Math.toRadians(this.getYRot());
-        double cos = Math.cos(rad), sin = Math.sin(rad);
-        // rotate the model-space offset by the hull's yaw (same convention as the GLB renderer)
-        double ox = CAMERA_X * cos - CAMERA_Z * sin;
-        double oz = CAMERA_X * sin + CAMERA_Z * cos;
+
+        // hull rotation in model space (same sign the renderer uses)
+        double hr = Math.toRadians(-this.getYRot());
+        double hc = Math.cos(hr), hs = Math.sin(hr);
+        // rotY4(-hull) applied to the pivot offset: (px*hc + pz*hs, -px*hs + pz*hc)
+        double pivotWx = this.getX() + TURRET_PIVOT_X * hc + TURRET_PIVOT_Z * hs;
+        double pivotWz = this.getZ() - TURRET_PIVOT_X * hs + TURRET_PIVOT_Z * hc;
+
+        // turret rotation in model space: rotY4(-(hull + turretYaw))
+        double tr = Math.toRadians(-(this.getYRot() + this.getTurretYaw()));
+        double tc = Math.cos(tr), ts = Math.sin(tr);
+        double lx = CAMERA_X - TURRET_PIVOT_X;
+        double lz = CAMERA_Z - TURRET_PIVOT_Z;
+
         double feetY = this.getY() + CAMERA_Y - passenger.getEyeHeight();
-        callback.accept(passenger, this.getX() + ox, feetY, this.getZ() + oz);
+        callback.accept(passenger,
+                pivotWx + lx * tc + lz * ts,
+                feetY,
+                pivotWz - lx * ts + lz * tc);
     }
 
     // ---- steering feel -------------------------------------------------------
