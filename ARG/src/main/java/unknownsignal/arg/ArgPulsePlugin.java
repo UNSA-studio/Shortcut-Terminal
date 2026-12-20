@@ -63,6 +63,12 @@ public class ArgPulsePlugin implements IPulseClientPlugin {
             .texture("skid_rough", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/skid_rough"))
             .texture("tread_color", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/tread_color"))
             .texture("tread_normal", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/tread_normal"))
-            .texture("tread_rough", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/tread_rough"));
+            .texture("tread_rough", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/tread_rough"))
+                .texture("alloy_dark_color", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/alloy_dark_color"))
+                .texture("mechparts_color", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/mechparts_color"))
+                .texture("gunmetal_color", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/gunmetal_color"))
+                .texture("damper_piston_color", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/damper_piston_color"))
+                .texture("front_led_color", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/front_led_color"))
+                .texture("lens_coat_color", ResourceLocation.fromNamespaceAndPath(ArgMod.MODID, "scout/lens_coat_color"));
     }
 }
