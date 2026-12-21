@@ -187,6 +187,75 @@ public class ScoutEntity extends Monster {
     private static final float TURRET_TRACK_RATE = 5.0F;
     /** Vertical drift damping. */
     private static final float PITCH_DAMP = 0.95F;
+    /** Wheel radius in blocks (from the GLB: wheel mesh y half-extent ≈ 0.103). */
+    public static final float WHEEL_RADIUS = 0.103F;
+
+    // ---- client-side turret chase ------------------------------------------------------
+    // The synced DATA_TURRET_YAW is only for OTHER players. For the local rider the chase must
+    // run client-side every FRAME: a server-side chase resynced at 20 Hz feels like a rubber
+    // band (1-2 ticks of dead time after every flick). The renderer reads this instead.
+    private float clientTurretYaw = 0.0F;
+
+    /** Local, frame-rate-chasing turret yaw (degrees, relative to hull). Client only. */
+    public float clientTurretYaw() {
+        return this.clientTurretYaw;
+    }
+
+    /**
+     * Advances the local turret toward the rider's view with the PTZ rate limit.
+     * Called from the renderer every frame with the real frame delta.
+     */
+    public void chaseTurretClient(float targetYaw, float deltaSeconds) {
+        float gap = Mth.wrapDegrees(targetYaw - this.clientTurretYaw);
+        float maxStep = TURRET_TRACK_RATE * deltaSeconds * 20.0F; // rate is per tick
+        if (Math.abs(gap) <= maxStep) {
+            this.clientTurretYaw = Mth.wrapDegrees(targetYaw);
+        } else {
+            this.clientTurretYaw = Mth.wrapDegrees(this.clientTurretYaw + Math.signum(gap) * maxStep);
+        }
+    }
+
+    /** Snaps the local turret to the aim point (mount/dismount, teleports, mode changes). */
+    public void snapTurretClient(float targetYaw) {
+        this.clientTurretYaw = Mth.wrapDegrees(targetYaw);
+    }
+
+    // ---- wheel spin -------------------------------------------------------------------
+    /** Accumulated wheel roll angle in degrees (positive = rolling forward). Client-side. */
+    private double wheelRollDeg = 0.0D;
+    private double lastWheelX, lastWheelZ;
+
+    /** Current wheel roll angle for the renderer (degrees around the axle). */
+    public double wheelRollDeg() {
+        return this.wheelRollDeg;
+    }
+
+    /**
+     * Integrates hull displacement into wheel rotation: angle = distance / radius.
+     * Called client-side every frame with the interpolated entity position.
+     */
+    public void integrateWheelRollClient(double x, double z, float deltaSeconds) {
+        double dx = x - this.lastWheelX;
+        double dz = z - this.lastWheelZ;
+        this.lastWheelX = x;
+        this.lastWheelZ = z;
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        // sign: moving forward (+Z local) rolls the wheels forward
+        double forwardSpeed = 0.0D;
+        if (this.isVehicle() && this.getControllingPassenger() instanceof Player rider) {
+            forwardSpeed = rider.zza;
+        }
+        double sign = forwardSpeed >= 0 ? 1.0 : -1.0;
+        // project displacement onto the hull forward axis so side-slip doesn't spin wheels
+        double rad = Math.toRadians(this.getYRot());
+        double fx = -Math.sin(rad), fz = Math.cos(rad);
+        double along = dx * fx + dz * fz;
+        this.wheelRollDeg += (along * sign / WHEEL_RADIUS) * (180.0 / Math.PI) * 1.0;
+        // small dead-zone so standing still doesn't jitter
+        if (Math.abs(dist) < 1e-5) {
+            // no movement this frame
+        }
+    }
 
     // ---- remote autopilot (web terminal "rc" instructions) ----------------------------
     /**

@@ -61,16 +61,41 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
             anim.update(t);
         }
 
+        // ---- local PTZ chase: the local rider's turret runs on frame time (no network lag).
+        // Everyone else keeps using the synced value (smoothed by tick lerp below).
+        boolean localRider = entity.hasPassenger(Minecraft.getInstance().player);
+        float turretYaw;
+        if (localRider) {
+            Minecraft mc = Minecraft.getInstance();
+            float dt = mc.getTimer().getGameTimeDeltaPartialTick(false);
+            LocalPlayer rider = mc.player;
+            float target = rider.getYRot() - entity.getYRot();
+            // first frame after mounting: snap so the head doesn't sweep from 0
+            if (Math.abs(entity.clientTurretYaw() - entity.getTurretYaw()) > 90.0F
+                    && Math.abs(entity.getTurretYaw()) < 1.0F) {
+                entity.snapTurretClient(target);
+            }
+            entity.chaseTurretClient(target, dt);
+            turretYaw = -entity.clientTurretYaw();
+            // integrate wheel roll from the interpolated position
+            double ix = Mth.lerp(partialTick, entity.xOld, entity.getX());
+            double iz = Mth.lerp(partialTick, entity.zOld, entity.getZ());
+            entity.integrateWheelRollClient(ix, iz, dt);
+        } else {
+            turretYaw = smoothedTurretYaw(entity);
+        }
+        double wheelRoll = entity.wheelRollDeg();
+
         poseStack.pushPose();
         // GLB +Z is the vehicle's forward. Minecraft yaw 0 = +Z (south) and grows clockwise,
         // so rotate the model by -yaw around Y to face the entity's look direction.
         poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getYRot()));
 
         float scale = ScoutModelBake.glbScale();
-        float turretYaw = smoothedTurretYaw(entity);
         int turretNode = turretNodeOf(model);
         for (int root : model.sceneRoots) {
-            walk(model, root, null, scale, anim, turretNode, turretYaw, poseStack, buffer, packedLight);
+            walk(model, root, null, scale, anim, turretNode, turretYaw, wheelRoll,
+                    poseStack, buffer, packedLight);
         }
 
         poseStack.popPose();
@@ -80,13 +105,14 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
     /** Recursive node walk: compose world matrix, draw this node's meshes, then children. */
     private static void walk(GlbModel model, int nodeIdx, float[] parent, float scale,
                              GlbAnimationController anim, int turretNode, float turretYaw,
+                             double wheelRoll,
                              PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         if (nodeIdx < 0 || nodeIdx >= model.nodes.size()) return;
         GlbModel.Node node = model.nodes.get(nodeIdx);
 
         // extra yaw is applied at the turret head's own pivot (its translation origin)
         float extraYaw = nodeIdx == turretNode ? turretYaw : 0.0F;
-        float[] world = composeWorld(node, nodeIdx, parent, scale, anim, extraYaw);
+        float[] world = composeWorld(node, nodeIdx, parent, scale, anim, extraYaw, wheelRoll);
 
         for (int mi : node.meshes) {
             if (mi < 0 || mi >= model.meshes.size()) continue;
@@ -164,7 +190,8 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
     // Ported from Polaris GlbModel.composeWorld / translate / scale / quaternion / mul4.
 
     private static float[] composeWorld(GlbModel.Node n, int nodeIdx, float[] parent,
-                                        float scale, GlbAnimationController anim, float extraYawDeg) {
+                                        float scale, GlbAnimationController anim, float extraYawDeg,
+                                        double wheelRollDeg) {
         float[] animT = anim != null ? anim.translation(nodeIdx) : null;
         float[] animR = anim != null ? anim.rotation(nodeIdx) : null;
         float[] animS = anim != null ? anim.scale(nodeIdx) : null;
@@ -178,6 +205,9 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
             if (extraYawDeg != 0.0F) {
                 local = mul4(local, rotY4(extraYawDeg));
             }
+            if (isWheelNode(n) && wheelRollDeg != 0.0D) {
+                local = mul4(local, rotX4((float) wheelRollDeg));
+            }
             return parent == null ? local : mul4(parent, local);
         }
 
@@ -189,9 +219,24 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
         if (extraYawDeg != 0.0F) {
             local = mul4(local, rotY4(extraYawDeg));
         }
+        if (isWheelNode(n) && wheelRollDeg != 0.0D) {
+            local = mul4(local, rotX4((float) wheelRollDeg));
+        }
         local = mul4(local, quaternionMatrix(r[0], r[1], r[2], r[3]));
         local = mul4(local, scale4(s, scale));
         return parent == null ? local : mul4(parent, local);
+    }
+
+    /** Wheel nodes spin around their own axle (X) as the hull rolls. */
+    private static boolean isWheelNode(GlbModel.Node n) {
+        return n.name != null && n.name.contains("Wheel");
+    }
+
+    /** Column-major pitch rotation around +X (right-hand rule; wheels roll forward = +X). */
+    private static float[] rotX4(float deg) {
+        float rad = (float) Math.toRadians(deg);
+        float c = (float) Math.cos(rad), s = (float) Math.sin(rad);
+        return new float[]{1, 0, 0, 0,  0, c, s, 0,  0, -s, c, 0,  0, 0, 0, 1};
     }
 
     /** Column-major yaw rotation around +Y (same handedness as Polaris' matrices). */
