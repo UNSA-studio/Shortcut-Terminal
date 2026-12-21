@@ -125,7 +125,8 @@ public class ScoutPolarisRenderer extends EntityRenderer<ScoutEntity> {
             }
         }
         for (int c : node.children) {
-            walk(model, c, world, scale, anim, turretNode, turretYaw, poseStack, buffer, packedLight);
+            walk(model, c, world, scale, anim, turretNode, turretYaw, wheelRoll,
+                    poseStack, buffer, packedLight);
         }
     }
 
