@@ -56,12 +56,11 @@ public final class RecMode {
         event.setCanceled(true);
     }
 
-    /** Swallows the pause menu and inventory so the take is never interrupted. */
+    /** Swallows the pause menu so the take is never interrupted (inventory stays usable). */
     @SubscribeEvent
     public static void onScreenOpening(ScreenEvent.Opening event) {
         if (!recOn) return;
-        if (event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen
-                || event.getScreen() instanceof net.minecraft.client.gui.screens.InventoryScreen) {
+        if (event.getScreen() instanceof net.minecraft.client.gui.screens.PauseScreen) {
             event.setCanceled(true);
         }
     }
