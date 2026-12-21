@@ -2,10 +2,8 @@ package unknownsignal.arg;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
-import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,6 +43,13 @@ public final class FakePlayers {
         public final boolean entity;
         public ServerPlayer player; // null for list-only
         public int ticksLeft;       // -1 = forever
+
+        public Fake(UUID id, String name, boolean entity, int ticksLeft) {
+            this.id = id;
+            this.name = name;
+            this.entity = entity;
+            this.ticksLeft = ticksLeft;
+        }
     }
 
     private static final Map<UUID, Fake> ACTIVE = new HashMap<>();
@@ -69,13 +74,10 @@ public final class FakePlayers {
         double y = spawnPos.getY() + 1;
         double z = spawnPos.getZ() + 0.5 + (level.random.nextFloat() - 0.5F) * 4.0;
 
-        Fake fake = new Fake();
-        fake.id = UUID.nameUUIDFromBytes(("arg-fake:" + name).getBytes());
-        fake.name = name;
-        fake.entity = entity;
-        fake.ticksLeft = lifetime;
+        UUID id = UUID.nameUUIDFromBytes(("arg-fake:" + name).getBytes());
+        Fake fake = new Fake(id, name, entity, lifetime);
 
-        GameProfile profile = new GameProfile(fake.id, name);
+        GameProfile profile = new GameProfile(id, name);
         // 1.21.1: ServerPlayer(MinecraftServer, ServerLevel, GameProfile, ClientInformation)
         ServerPlayer player = new ServerPlayer(server, level, profile,
                 net.minecraft.server.level.ClientInformation.createDefault());
@@ -83,22 +85,18 @@ public final class FakePlayers {
         player.setHealth(20.0F);
         fake.player = entity ? player : null;
 
-        // 1) list entry: ADD_PLAYER + UPDATE_LISTED (listed=true puts it in the tab list)
-        var listed = new ClientboundPlayerInfoUpdatePacket(
-                java.util.EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
-                        ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED),
-                List.of(new ClientboundPlayerInfoUpdatePacket.Entry(
-                        fake.id, profile, true, 0, GameType.SURVIVAL,
-                        Component.literal(name), null)));
-        server.getPlayerList().broadcastAll(listed);
-
-        // 2) entity: register in the world, then broadcast the spawn packet
         if (entity) {
+            // vanilla login path: PlayerList.addNewPlayer broadcasts the ADD_PLAYER list entry
+            // AND the entity spawn bundle — the exact packets NPC mods rely on.
             player.unRide();
             level.addNewPlayer(player);
-            server.getPlayerList().broadcastAll(
-                    new ClientboundBundlePacket(List.of(new ClientboundAddEntityPacket(player,
-                            player.getServerEntity()))));
+        } else {
+            // list-only: the packet constructor takes a Collection<ServerPlayer> and builds the
+            // ADD_PLAYER + UPDATE_LISTED entries from the player's profile.
+            server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(
+                    java.util.EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
+                            ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED),
+                    List.of(player)));
         }
 
         ACTIVE.put(fake.id, fake);
