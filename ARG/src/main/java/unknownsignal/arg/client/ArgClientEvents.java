@@ -27,15 +27,11 @@ public final class ArgClientEvents {
             var renderer = event.getSkin(model);
             if (renderer instanceof PlayerRenderer pr) {
                 @SuppressWarnings({"unchecked", "rawtypes"})
-                FakeSkinLayer layer = new FakeSkinLayer((RenderLayerParentRaw) pr);
+                FakeSkinLayer layer = new FakeSkinLayer(
+                        (net.minecraft.client.renderer.entity.RenderLayerParent) pr);
                 pr.addLayer(layer);
             }
         }
     }
-
-    /** Bridge type to keep the generic layer plumbing out of the loop body. */
-    private interface RenderLayerParentRaw
-            extends net.minecraft.client.renderer.entity.RenderLayerParent<
-                net.minecraft.client.player.RemotePlayer,
-                net.minecraft.client.model.PlayerModel<net.minecraft.client.player.RemotePlayer>> {}
+}
 }

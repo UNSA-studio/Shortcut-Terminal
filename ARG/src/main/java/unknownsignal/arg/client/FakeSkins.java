@@ -59,9 +59,8 @@ public final class FakeSkins {
             if (setting.startsWith("http://") || setting.startsWith("https://")) {
                 return downloadUrl(setting);
             }
-            // modid:path form
+            // modid:path form — parsed as-is; a missing texture shows the checkerboard
             return ResourceLocation.parse(setting);
-            // parsed as-is; if the texture doesn't exist the model shows the missing texture
         } catch (Exception e) {
             ArgMod.LOGGER.warn("ARG skins: failed to resolve skin '{}' — using default", setting, e);
             return null;
@@ -78,7 +77,13 @@ public final class FakeSkins {
         if (!Files.exists(file)) {
             ArgMod.LOGGER.info("ARG skins: downloading {}", url);
             HttpRequest req = HttpRequest.newBuilder(URI.create(url)).GET().build();
-            HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(file));
+            HttpResponse<Path> resp;
+            try {
+                resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(file));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted while downloading skin", e);
+            }
             if (resp.statusCode() / 100 != 2) {
                 Files.deleteIfExists(file);
                 throw new IOException("HTTP " + resp.statusCode());
