@@ -5,16 +5,23 @@ To honour the JVM settings for this build a single-use Daemon process will be fo
 Daemon will be stopped at the end of the build 
 
 > Task :createMinecraftArtifacts
+Performing periodic cache maintenance on /home/runner/.gradle/caches/neoformruntime
+Cleaning intermediate results cache in /home/runner/.gradle/caches/neoformruntime/intermediate_results
+ Maximum age: 744h
+ Maximum cache size: 1 GiB
+ [0;2;3m37 files found[0m
+ [0;2;3m210 MiB overall size[0m
+ [0;2;3m0 expired keys found[0m
 Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/tmp/createMinecraftArtifacts/nfrt_artifact_manifest.properties
 [1m*** Started working on [4mdownloadJson[0m[0m
- [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.02s
+ [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.01s
+[1m*** Started working on [4mdownloadClientMappings[0m[0m
 [1m*** Started working on [4mdownloadServer[0m[0m
 [1m*** Started working on [4mdownloadClient[0m[0m
-[1m*** Started working on [4mdownloadClientMappings[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
  [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.04s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.04s
  [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.04s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
@@ -46,7 +53,7 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 1.20s
+Total runtime: 1.11s
 
 
 > Task :compileJava
@@ -76,8 +83,8 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
 [1m*** Started working on [4mdownloadServer[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.04s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.04s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.02s
  [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.04s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
@@ -109,18 +116,40 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 1.02s
+Total runtime: 1.00s
 
 
 > Task :ARG:compileJava FAILED
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/entity/ScoutEntity.java:203: error: serverAiStep() in ScoutEntity cannot override serverAiStep() in Mob
-    public void serverAiStep() {
-                ^
-  overridden method is final
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:66: error: cannot find symbol
+        boolean localRider = entity.hasPassenger(Minecraft.getInstance().player);
+                                                 ^
+  symbol:   variable Minecraft
+  location: class ScoutPolarisRenderer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:69: error: cannot find symbol
+            Minecraft mc = Minecraft.getInstance();
+            ^
+  symbol:   class Minecraft
+  location: class ScoutPolarisRenderer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:69: error: cannot find symbol
+            Minecraft mc = Minecraft.getInstance();
+                           ^
+  symbol:   variable Minecraft
+  location: class ScoutPolarisRenderer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:71: error: cannot find symbol
+            LocalPlayer rider = mc.player;
+            ^
+  symbol:   class LocalPlayer
+  location: class ScoutPolarisRenderer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:126: error: method walk in class ScoutPolarisRenderer cannot be applied to given types;
+            walk(model, c, world, scale, anim, turretNode, turretYaw, poseStack, buffer, packedLight);
+            ^
+  required: GlbModel,int,float[],float,GlbAnimationController,int,float,double,PoseStack,MultiBufferSource,int
+  found:    GlbModel,int,float[],float,GlbAnimationController,int,float,PoseStack,MultiBufferSource,int
+  reason: actual and formal argument lists differ in length
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
-1 error
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797762854597.json
+5 errors
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797849048899.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/reports/problems/problems-report.html
 
@@ -129,13 +158,35 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':ARG:compileJava'.
 > Compilation failed; see the compiler output below.
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/entity/ScoutEntity.java:203: error: serverAiStep() in ScoutEntity cannot override serverAiStep() in Mob
-      public void serverAiStep() {
-                  ^
-    overridden method is final
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:126: error: method walk in class ScoutPolarisRenderer cannot be applied to given types;
+              walk(model, c, world, scale, anim, turretNode, turretYaw, poseStack, buffer, packedLight);
+              ^
+    required: GlbModel,int,float[],float,GlbAnimationController,int,float,double,PoseStack,MultiBufferSource,int
+    found:    GlbModel,int,float[],float,GlbAnimationController,int,float,PoseStack,MultiBufferSource,int
+    reason: actual and formal argument lists differ in length
   Note: Recompile with -Xlint:deprecation for details.
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:66: error: cannot find symbol
+          boolean localRider = entity.hasPassenger(Minecraft.getInstance().player);
+                                                   ^
+    symbol:   variable Minecraft
+    location: class ScoutPolarisRenderer
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:69: error: cannot find symbol
+              Minecraft mc = Minecraft.getInstance();
+              ^
+    symbol:   class Minecraft
+    location: class ScoutPolarisRenderer
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:69: error: cannot find symbol
+              Minecraft mc = Minecraft.getInstance();
+                             ^
+    symbol:   variable Minecraft
+    location: class ScoutPolarisRenderer
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:71: error: cannot find symbol
+              LocalPlayer rider = mc.player;
+              ^
+    symbol:   class LocalPlayer
+    location: class ScoutPolarisRenderer
   Note: Some input files use or override a deprecated API.
-  1 error
+  5 errors
 
 * Try:
 > Check your code and dependencies to fix the compilation error(s)
@@ -174,16 +225,69 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':ARG:com
 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:328)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:146)
+	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:131)
+	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$10(DefaultBuildLifecycleController.java:313)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:266)
+	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$8(StateTransitionController.java:177)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
+	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:177)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:304)
+	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$withLocksAcquired$0(DefaultWorkerLeaseService.java:269)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:42)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:267)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:259)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:127)
+	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:181)
+	at org.gradle.composite.internal.DefaultBuildController.access$000(DefaultBuildController.java:50)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:84)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler output below.
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/entity/ScoutEntity.java:203: error: serverAiStep() in ScoutEntity cannot override serverAiStep() in Mob
-    public void serverAiStep() {
-                ^
-  overridden method is final
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:126: error: method walk in class ScoutPolarisRenderer cannot be applied to given types;
+            walk(model, c, world, scale, anim, turretNode, turretYaw, poseStack, buffer, packedLight);
+            ^
+  required: GlbModel,int,float[],float,GlbAnimationController,int,float,double,PoseStack,MultiBufferSource,int
+  found:    GlbModel,int,float[],float,GlbAnimationController,int,float,PoseStack,MultiBufferSource,int
+  reason: actual and formal argument lists differ in length
 Note: Recompile with -Xlint:deprecation for details.
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:66: error: cannot find symbol
+        boolean localRider = entity.hasPassenger(Minecraft.getInstance().player);
+                                                 ^
+  symbol:   variable Minecraft
+  location: class ScoutPolarisRenderer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:69: error: cannot find symbol
+            Minecraft mc = Minecraft.getInstance();
+            ^
+  symbol:   class Minecraft
+  location: class ScoutPolarisRenderer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:69: error: cannot find symbol
+            Minecraft mc = Minecraft.getInstance();
+                           ^
+  symbol:   variable Minecraft
+  location: class ScoutPolarisRenderer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ScoutPolarisRenderer.java:71: error: cannot find symbol
+            LocalPlayer rider = mc.player;
+            ^
+  symbol:   class LocalPlayer
+  location: class ScoutPolarisRenderer
 Note: Some input files use or override a deprecated API.
-1 error
+5 errors
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:89)
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:50)
 	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
@@ -304,9 +408,9 @@ Note: Some input files use or override a deprecated API.
 	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:31)
 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:64)
 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:132)
-	... 30 more
+	... 61 more
 
 
-BUILD FAILED in 22s
+BUILD FAILED in 25s
 6 actionable tasks: 6 executed
 ```
