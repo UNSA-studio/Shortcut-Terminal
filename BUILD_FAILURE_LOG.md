@@ -8,14 +8,14 @@ Daemon will be stopped at the end of the build
 Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/tmp/createMinecraftArtifacts/nfrt_artifact_manifest.properties
 [1m*** Started working on [4mdownloadJson[0m[0m
  [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.01s
-[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mdownloadClientMappings[0m[0m
+[1m*** Started working on [4mdownloadClient[0m[0m
+[1m*** Started working on [4mdownloadServer[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.02s
-[1m*** Started working on [4mdownloadServer[0m[0m
- [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.02s
+ [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
 [1m*** Started working on [4mstripClient[0m[0m
@@ -46,7 +46,7 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 0.98s
+Total runtime: 1.11s
 
 
 > Task :compileJava
@@ -76,9 +76,9 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
 [1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.02s
  [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
  [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.03s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
 [1m*** Started working on [4mstripClient[0m[0m
@@ -109,41 +109,19 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 0.64s
+Total runtime: 0.67s
 
 
 > Task :ARG:compileJava FAILED
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:73: error: cannot assign a value to final variable id
-        fake.id = UUID.nameUUIDFromBytes(("arg-fake:" + name).getBytes());
-            ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:74: error: cannot assign a value to final variable name
-        fake.name = name;
-            ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:75: error: cannot assign a value to final variable entity
-        fake.entity = entity;
-            ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:87: error: no suitable constructor found for ClientboundPlayerInfoUpdatePacket(EnumSet<Action>,List<Entry>)
-        var listed = new ClientboundPlayerInfoUpdatePacket(
-                     ^
-    constructor ClientboundPlayerInfoUpdatePacket.ClientboundPlayerInfoUpdatePacket(EnumSet<Action>,Collection<ServerPlayer>) is not applicable
-      (argument mismatch; inference variable E#1 has incompatible bounds
-          equality constraints: ServerPlayer
-          lower bounds: Entry)
-    constructor ClientboundPlayerInfoUpdatePacket.ClientboundPlayerInfoUpdatePacket(Action,ServerPlayer) is not applicable
-      (argument mismatch; no instance(s) of type variable(s) E#2 exist so that EnumSet<E#2> conforms to Action)
-  where E#1,E#2 are type-variables:
-    E#1 extends Object declared in method <E#1>of(E#1)
-    E#2 extends Enum<E#2> declared in method <E#2>of(E#2,E#2)
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:101: error: cannot find symbol
-                            player.getServerEntity()))));
-                                  ^
-  symbol:   method getServerEntity()
-  location: variable player of type ServerPlayer
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:64: error: cannot find symbol
+                || event.getScreen() instanceof net.minecraft.client.gui.screens.InventoryScreen) {
+                                                                                ^
+  symbol:   class InventoryScreen
+  location: package net.minecraft.client.gui.screens
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
-Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-5 errors
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797864112039.json
+1 error
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797868858612.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/reports/problems/problems-report.html
 
@@ -152,36 +130,14 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':ARG:compileJava'.
 > Compilation failed; see the compiler output below.
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:87: error: no suitable constructor found for ClientboundPlayerInfoUpdatePacket(EnumSet<Action>,List<Entry>)
-          var listed = new ClientboundPlayerInfoUpdatePacket(
-                       ^
-      constructor ClientboundPlayerInfoUpdatePacket.ClientboundPlayerInfoUpdatePacket(EnumSet<Action>,Collection<ServerPlayer>) is not applicable
-        (argument mismatch; inference variable E#1 has incompatible bounds
-            equality constraints: ServerPlayer
-            lower bounds: Entry)
-      constructor ClientboundPlayerInfoUpdatePacket.ClientboundPlayerInfoUpdatePacket(Action,ServerPlayer) is not applicable
-        (argument mismatch; no instance(s) of type variable(s) E#2 exist so that EnumSet<E#2> conforms to Action)
-    where E#1,E#2 are type-variables:
-      E#1 extends Object declared in method <E#1>of(E#1)
-      E#2 extends Enum<E#2> declared in method <E#2>of(E#2,E#2)
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:73: error: cannot assign a value to final variable id
-          fake.id = UUID.nameUUIDFromBytes(("arg-fake:" + name).getBytes());
-              ^
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:74: error: cannot assign a value to final variable name
-          fake.name = name;
-              ^
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:75: error: cannot assign a value to final variable entity
-          fake.entity = entity;
-              ^
   Note: Recompile with -Xlint:deprecation for details.
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:64: error: cannot find symbol
+                  || event.getScreen() instanceof net.minecraft.client.gui.screens.InventoryScreen) {
+                                                                                  ^
+    symbol:   class InventoryScreen
+    location: package net.minecraft.client.gui.screens
   Note: Some input files use or override a deprecated API.
-  Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:101: error: cannot find symbol
-                              player.getServerEntity()))));
-                                    ^
-    symbol:   method getServerEntity()
-    location: variable player of type ServerPlayer
-  5 errors
+  1 error
 
 * Try:
 > Check your code and dependencies to fix the compilation error(s)
@@ -223,36 +179,14 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':ARG:com
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler output below.
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:87: error: no suitable constructor found for ClientboundPlayerInfoUpdatePacket(EnumSet<Action>,List<Entry>)
-        var listed = new ClientboundPlayerInfoUpdatePacket(
-                     ^
-    constructor ClientboundPlayerInfoUpdatePacket.ClientboundPlayerInfoUpdatePacket(EnumSet<Action>,Collection<ServerPlayer>) is not applicable
-      (argument mismatch; inference variable E#1 has incompatible bounds
-          equality constraints: ServerPlayer
-          lower bounds: Entry)
-    constructor ClientboundPlayerInfoUpdatePacket.ClientboundPlayerInfoUpdatePacket(Action,ServerPlayer) is not applicable
-      (argument mismatch; no instance(s) of type variable(s) E#2 exist so that EnumSet<E#2> conforms to Action)
-  where E#1,E#2 are type-variables:
-    E#1 extends Object declared in method <E#1>of(E#1)
-    E#2 extends Enum<E#2> declared in method <E#2>of(E#2,E#2)
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:73: error: cannot assign a value to final variable id
-        fake.id = UUID.nameUUIDFromBytes(("arg-fake:" + name).getBytes());
-            ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:74: error: cannot assign a value to final variable name
-        fake.name = name;
-            ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:75: error: cannot assign a value to final variable entity
-        fake.entity = entity;
-            ^
 Note: Recompile with -Xlint:deprecation for details.
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:64: error: cannot find symbol
+                || event.getScreen() instanceof net.minecraft.client.gui.screens.InventoryScreen) {
+                                                                                ^
+  symbol:   class InventoryScreen
+  location: package net.minecraft.client.gui.screens
 Note: Some input files use or override a deprecated API.
-Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/FakePlayers.java:101: error: cannot find symbol
-                            player.getServerEntity()))));
-                                  ^
-  symbol:   method getServerEntity()
-  location: variable player of type ServerPlayer
-5 errors
+1 error
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:89)
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:50)
 	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
@@ -376,6 +310,6 @@ Note: Some messages have been simplified; recompile with -Xdiags:verbose to get 
 	... 30 more
 
 
-BUILD FAILED in 19s
+BUILD FAILED in 17s
 6 actionable tasks: 6 executed
 ```
