@@ -115,10 +115,10 @@ public final class RecMode {
 
                     // ---- player marks: name + bearing for players in view --------------
                     LocalPlayer self = mc.player;
-                    if (self != null && self.level() != null) {
-                        for (Entity e : self.level().entitiesForRendering()) {
+                    if (self != null && mc.level != null) {
+                        for (Entity e : mc.level.entitiesForRendering()) {
                             if (!(e instanceof net.minecraft.client.player.RemotePlayer rp)) continue;
-                            if (rp == self || rp.isInvisible()) continue;
+                            if (rp.getId() == self.getId() || rp.isInvisible()) continue;
                             double dx = rp.getX() - self.getX();
                             double dz = rp.getZ() - self.getZ();
                             double dist = Math.sqrt(dx * dx + dz * dz);

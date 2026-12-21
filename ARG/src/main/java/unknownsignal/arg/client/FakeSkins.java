@@ -78,8 +78,7 @@ public final class FakeSkins {
         if (!Files.exists(file)) {
             ArgMod.LOGGER.info("ARG skins: downloading {}", url);
             HttpRequest req = HttpRequest.newBuilder(URI.create(url)).GET().build();
-            HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(file,
-                    StandardCopyOption.REPLACE_EXISTING));
+            HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(file));
             if (resp.statusCode() / 100 != 2) {
                 Files.deleteIfExists(file);
                 throw new IOException("HTTP " + resp.statusCode());

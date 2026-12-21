@@ -141,7 +141,7 @@ final class VideoRecorder {
         if (fbo == null) return;
         fbo.bindRead();
         pixelBuf.clear();
-        GL11.glReadPixels(0, 0, w, h, GL11.GL_BGRA, GL11.GL_UNSIGNED_BYTE, pixelBuf);
+        GL11.glReadPixels(0, 0, w, h, org.lwjgl.opengl.GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, pixelBuf);
         // GL origin is bottom-left; ffmpeg wants top-down. Flip rows in place.
         flipRows(pixelBuf, w, h);
         try {

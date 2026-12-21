@@ -23,10 +23,19 @@ public final class ArgClientEvents {
     /** Adds the fake-player skin layer to every vanilla player renderer variant. */
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
-        for (String skin : event.getSkins()) {
-            if (event.getSkin(skin) instanceof PlayerRenderer pr) {
-                pr.addLayer(new FakeSkinLayer(pr));
+        for (net.minecraft.client.resources.PlayerSkin.Model model : event.getSkins()) {
+            var renderer = event.getSkin(model);
+            if (renderer instanceof PlayerRenderer pr) {
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                FakeSkinLayer layer = new FakeSkinLayer((RenderLayerParentRaw) pr);
+                pr.addLayer(layer);
             }
         }
     }
+
+    /** Bridge type to keep the generic layer plumbing out of the loop body. */
+    private interface RenderLayerParentRaw
+            extends net.minecraft.client.renderer.entity.RenderLayerParent<
+                net.minecraft.client.player.RemotePlayer,
+                net.minecraft.client.model.PlayerModel<net.minecraft.client.player.RemotePlayer>> {}
 }
