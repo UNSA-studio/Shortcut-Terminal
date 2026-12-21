@@ -126,6 +126,11 @@ public final class FakePlayers {
         return true;
     }
 
+    /** True when the uuid belongs to one of ours (synthetic arg-fake namespace). */
+    public static boolean isFake(UUID uuid) {
+        return ACTIVE.containsKey(uuid);
+    }
+
     /** Tick upkeep: lifetimes (elt). Called from ArgEvents every server tick. */
     public static void tick(MinecraftServer server) {
         if (ACTIVE.isEmpty()) return;
