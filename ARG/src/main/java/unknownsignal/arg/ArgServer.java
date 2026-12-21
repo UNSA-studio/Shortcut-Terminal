@@ -194,7 +194,11 @@ public final class ArgServer {
                     "rd {name} — deploy a rover at world spawn",
                     "rc forward|back [blocks] | left|right [deg]",
                     "rc stc ±deg (lens pitch) | rtl ±deg (lens yaw)",
-                    "rc thermal|uv|normal|lens | sonar on|off | power on|off | stop | status"));
+                    "rc thermal|uv|normal|lens | sonar on|off | power on|off | stop | status",
+                    "fp nm:<name> ey:NO|YES [elt:<n>s|m] — fake player (list entry / materialized)"));
+        } else if (cmd.startsWith("fp")) {
+            String rest = cmd.length() > 2 ? cmd.substring(2).trim() : "";
+            result = FakePlayers.parse(rest);
         } else if (cmd.startsWith("msw")) {
             String rest = cmd.length() > 3 ? cmd.substring(3).trim() : "";
             int perm = 0; // system level by default
