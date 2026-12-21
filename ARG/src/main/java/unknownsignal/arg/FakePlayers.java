@@ -30,6 +30,12 @@ import java.util.UUID;
  *   remove packet for entities.</li>
  * </ol>
  *
+ * <p><b>Skin policy:</b> the UUID is a synthetic v3-style name-UUID ({@code nameUUIDFromBytes},
+ * namespaced by "arg-fake:"). Session-server skin lookup is keyed by UUID, and a synthetic UUID
+ * never matches a real account — so even a name colliding with a real player still renders the
+ * VANILLA DEFAULT skin. To give fakes a custom skin, set {@code skin} in config/arg-common.toml.
+ * (Client support for that override lives in FakeSkinLayer; empty config = vanilla default.)</p>
+ *
  * <p>Terminal grammar:
  * {@code fp nm:<name> ey:NO|YES [elt:<n>s|m]}</p>
  */

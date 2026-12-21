@@ -73,6 +73,7 @@ public final class ArgCameraController {
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(KEY_LENS);
         event.register(KEY_POWER);
+        event.register(unknownsignal.arg.client.RecMode.KEY_REC);
     }
 
     /** True when the local player is driving a scout. */

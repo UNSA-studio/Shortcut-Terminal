@@ -1,8 +1,9 @@
 {
-  "entity.arg.scout": "Scout",
-  "item.arg.scout_spawn_egg": "Scout Spawn Egg",
-  "itemGroup.arg": "ARG",
   "key.categories.arg": "ARG",
   "key.arg.lens_mode": "Cycle Camera Mode (Normal / Thermal / UV)",
-  "key.arg.power": "Toggle Scout Power (antenna / sonar / optics)"
+  "key.arg.power": "Toggle Scout Power (antenna / sonar / optics)",
+  "key.arg.rec": "Toggle REC screen-record mode",
+  "entity.arg.scout": "Scout",
+  "item.arg.scout_spawn_egg": "Scout Spawn Egg",
+  "itemGroup.arg": "ARG"
 }

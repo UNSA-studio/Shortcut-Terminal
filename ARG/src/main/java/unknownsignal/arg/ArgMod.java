@@ -1,11 +1,11 @@
 package unknownsignal.arg;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 /**
  * ARG — a small client-focused mod.
  *
@@ -16,12 +16,14 @@ import org.slf4j.LoggerFactory;
 public final class ArgMod {
     public static final String MODID = "arg";
     public static final Logger LOGGER = LoggerFactory.getLogger("ARG");
-    public ArgMod(IEventBus modEventBus) {
+    public ArgMod(IEventBus modEventBus, ModContainer container) {
         ArgRegistries.register(modEventBus);
 ArgCreativeTabs.register(modEventBus);
+        ArgConfig.register(container);
         // game-bus listener (server tick drives the fp elt countdown); registered manually so
         // it works on any dist without @EventBusSubscriber Dist filtering pitfalls.
         NeoForge.EVENT_BUS.register(ArgServerEvents.class);
+        NeoForge.EVENT_BUS.register(ArgConfig.class);
     }
 
     /** Server-side game-bus events (common dist). */
