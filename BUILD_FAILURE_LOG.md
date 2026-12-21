@@ -7,15 +7,15 @@ Daemon will be stopped at the end of the build
 > Task :createMinecraftArtifacts
 Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/tmp/createMinecraftArtifacts/nfrt_artifact_manifest.properties
 [1m*** Started working on [4mdownloadJson[0m[0m
- [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.02s
+ [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.01s
 [1m*** Started working on [4mdownloadServer[0m[0m
-[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mdownloadClientMappings[0m[0m
+[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.03s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
- [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.02s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.02s
+ [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.02s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
 [1m*** Started working on [4mstripClient[0m[0m
@@ -46,7 +46,7 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 1.34s
+Total runtime: 0.97s
 
 
 > Task :compileJava
@@ -70,15 +70,15 @@ Note: Recompile with -Xlint:unchecked for details.
 > Task :ARG:createMinecraftArtifacts
 Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/build/tmp/createMinecraftArtifacts/nfrt_artifact_manifest.properties
 [1m*** Started working on [4mdownloadJson[0m[0m
- [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.02s
-[1m*** Started working on [4mdownloadClient[0m[0m
+ [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.01s
 [1m*** Started working on [4mdownloadClientMappings[0m[0m
+[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mdownloadServer[0m[0m
+ [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.02s
+ [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.02s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.02s
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
- [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.03s
- [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.03s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
 [1m*** Started working on [4mstripClient[0m[0m
@@ -109,43 +109,21 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 0.83s
+Total runtime: 0.68s
 
 
 > Task :ARG:compileJava FAILED
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/FakeSkins.java:81: error: method ofFile in class BodyHandlers cannot be applied to given types;
-            HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(file,
-                                                                              ^
-  required: Path,OpenOption[]
-  found:    Path,StandardCopyOption
-  reason: varargs mismatch; StandardCopyOption cannot be converted to OpenOption
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:119: error: cannot find symbol
-                        for (Entity e : self.level().entitiesForRendering()) {
-                                                    ^
-  symbol:   method entitiesForRendering()
-  location: class Level
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:121: error: incomparable types: RemotePlayer and LocalPlayer
-                            if (rp == self || rp.isInvisible()) continue;
-                                   ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/VideoRecorder.java:144: error: cannot find symbol
-        GL11.glReadPixels(0, 0, w, h, GL11.GL_BGRA, GL11.GL_UNSIGNED_BYTE, pixelBuf);
-                                          ^
-  symbol:   variable GL_BGRA
-  location: class GL11
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:26: error: incompatible types: Model cannot be converted to String
-        for (String skin : event.getSkins()) {
-                                         ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:27: error: incompatible types: String cannot be converted to Model
-            if (event.getSkin(skin) instanceof PlayerRenderer pr) {
-                              ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:28: error: incompatible types: PlayerRenderer cannot be converted to RenderLayerParent<RemotePlayer,PlayerModel<RemotePlayer>>
-                pr.addLayer(new FakeSkinLayer(pr));
-                                              ^
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:30: error: incompatible types: PlayerRenderer cannot be converted to RenderLayerParentRaw
+                FakeSkinLayer layer = new FakeSkinLayer((RenderLayerParentRaw) pr);
+                                                                               ^
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:31: error: incompatible types: FakeSkinLayer cannot be converted to RenderLayer<AbstractClientPlayer,PlayerModel<AbstractClientPlayer>>
+                pr.addLayer(layer);
+                            ^
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-7 errors
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797869938035.json
+2 errors
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797870118400.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/reports/problems/problems-report.html
 
@@ -154,38 +132,16 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':ARG:compileJava'.
 > Compilation failed; see the compiler output below.
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/FakeSkins.java:81: error: method ofFile in class BodyHandlers cannot be applied to given types;
-              HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(file,
-                                                                                ^
-    required: Path,OpenOption[]
-    found:    Path,StandardCopyOption
-    reason: varargs mismatch; StandardCopyOption cannot be converted to OpenOption
   Note: Recompile with -Xlint:deprecation for details.
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:26: error: incompatible types: Model cannot be converted to String
-          for (String skin : event.getSkins()) {
-                                           ^
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:27: error: incompatible types: String cannot be converted to Model
-              if (event.getSkin(skin) instanceof PlayerRenderer pr) {
-                                ^
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:28: error: incompatible types: PlayerRenderer cannot be converted to RenderLayerParent<RemotePlayer,PlayerModel<RemotePlayer>>
-                  pr.addLayer(new FakeSkinLayer(pr));
-                                                ^
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:121: error: incomparable types: RemotePlayer and LocalPlayer
-                              if (rp == self || rp.isInvisible()) continue;
-                                     ^
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/VideoRecorder.java:144: error: cannot find symbol
-          GL11.glReadPixels(0, 0, w, h, GL11.GL_BGRA, GL11.GL_UNSIGNED_BYTE, pixelBuf);
-                                            ^
-    symbol:   variable GL_BGRA
-    location: class GL11
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:30: error: incompatible types: PlayerRenderer cannot be converted to RenderLayerParentRaw
+                  FakeSkinLayer layer = new FakeSkinLayer((RenderLayerParentRaw) pr);
+                                                                                 ^
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:31: error: incompatible types: FakeSkinLayer cannot be converted to RenderLayer<AbstractClientPlayer,PlayerModel<AbstractClientPlayer>>
+                  pr.addLayer(layer);
+                              ^
   Note: Some input files use or override a deprecated API.
   Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:119: error: cannot find symbol
-                          for (Entity e : self.level().entitiesForRendering()) {
-                                                      ^
-    symbol:   method entitiesForRendering()
-    location: class Level
-  7 errors
+  2 errors
 
 * Try:
 > Check your code and dependencies to fix the compilation error(s)
@@ -227,38 +183,16 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':ARG:com
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler output below.
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/FakeSkins.java:81: error: method ofFile in class BodyHandlers cannot be applied to given types;
-            HttpResponse<Path> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofFile(file,
-                                                                              ^
-  required: Path,OpenOption[]
-  found:    Path,StandardCopyOption
-  reason: varargs mismatch; StandardCopyOption cannot be converted to OpenOption
 Note: Recompile with -Xlint:deprecation for details.
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:26: error: incompatible types: Model cannot be converted to String
-        for (String skin : event.getSkins()) {
-                                         ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:27: error: incompatible types: String cannot be converted to Model
-            if (event.getSkin(skin) instanceof PlayerRenderer pr) {
-                              ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:28: error: incompatible types: PlayerRenderer cannot be converted to RenderLayerParent<RemotePlayer,PlayerModel<RemotePlayer>>
-                pr.addLayer(new FakeSkinLayer(pr));
-                                              ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:121: error: incomparable types: RemotePlayer and LocalPlayer
-                            if (rp == self || rp.isInvisible()) continue;
-                                   ^
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/VideoRecorder.java:144: error: cannot find symbol
-        GL11.glReadPixels(0, 0, w, h, GL11.GL_BGRA, GL11.GL_UNSIGNED_BYTE, pixelBuf);
-                                          ^
-  symbol:   variable GL_BGRA
-  location: class GL11
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:30: error: incompatible types: PlayerRenderer cannot be converted to RenderLayerParentRaw
+                FakeSkinLayer layer = new FakeSkinLayer((RenderLayerParentRaw) pr);
+                                                                               ^
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/ArgClientEvents.java:31: error: incompatible types: FakeSkinLayer cannot be converted to RenderLayer<AbstractClientPlayer,PlayerModel<AbstractClientPlayer>>
+                pr.addLayer(layer);
+                            ^
 Note: Some input files use or override a deprecated API.
 Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/ARG/src/main/java/unknownsignal/arg/client/RecMode.java:119: error: cannot find symbol
-                        for (Entity e : self.level().entitiesForRendering()) {
-                                                    ^
-  symbol:   method entitiesForRendering()
-  location: class Level
-7 errors
+2 errors
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:89)
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:50)
 	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
