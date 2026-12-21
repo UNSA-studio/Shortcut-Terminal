@@ -168,11 +168,13 @@ public final class ArgCameraController {
             // ---- 3) REC indicator + mode label (top-left) ----------------------------
             drawRecBadge(gg, mc, w, powered);
 
-            // ---- 4) curved lens-barrel vignette --------------------------------------
-            float pitch = p == null ? 0.0F : p.getXRot();
-            float t = Mth.clamp(Math.abs(pitch) / MAX_PITCH, 0.0F, 1.0F);
-            if (powered && t > 0.03F) {
-                drawBarrelVignette(gg, w, h, pitch, t);
+            // ---- 4) lens-barrel occlusion --------------------------------------------
+            // Two sources: (a) looking too far up/down (pitch near the drum limit), (b) the
+            // turret still swinging after a flick — while the head lags the view, you see
+            // through the barrel wall, so a rim intrudes from that side and decays as it settles.
+            if (powered) {
+                float pitch = p == null ? 0.0F : p.getXRot();
+                drawBarrelOcclusion(gg, w, h, pitch, p, scout);
             }
 
             // ---- 5) SCOUT CONTROL header ---------------------------------------------
@@ -249,38 +251,119 @@ public final class ArgCameraController {
         gg.drawString(mc.font, "REC  " + lensMode.name(), 28, 14, 0xFFFFFFFF, false);
     }
 
-    // ------------------------------------------------------------ vignette
+    // ------------------------------------------------------------ lens occlusion
 
     /**
-     * Curved lens barrel vignette.
-     *
-     * <p>A circular aperture: the visible area is a disc, so the dark rim is <b>shallowest at the
-     * horizontal centre</b> and <b>deepest at the left/right edges</b> — the boundary is a circular
-     * arc (dome), exactly like looking through a round hole. Drawn column-by-column.</p>
+     * Turret lag: how far the head still has to swing to catch up with the rider's view, in
+     * degrees. While > 0 the barrel wall is intruding into the view.
      */
-    private static void drawBarrelVignette(net.minecraft.client.gui.GuiGraphics gg,
-                                           int w, int h, float pitch, float t) {
-        boolean up = pitch < 0;
-        float depthMax = h * 0.34F * t * t;
-        if (depthMax < 1) return;
-        int alpha = (int) (230 * Mth.clamp(t * 1.25F, 0.0F, 1.0F)) << 24;
-        int col = alpha | 0x000000;
+    private static float turretLagDegrees(LocalPlayer p, ScoutEntity scout) {
+        float target = Mth.wrapDegrees(p.getYRot() - scout.getYRot());
+        return Math.abs(Mth.wrapDegrees(target - scout.getTurretYaw()));
+    }
 
-        int cols = 64;
+    /**
+     * Lens-barrel occlusion — what you see when your eye is outside the aperture:
+     * <ul>
+     *   <li><b>Idle:</b> a faint permanent rim on all four edges (you are always looking
+     *   through a tube; there is never a clean full frame).</li>
+     *   <li><b>Pitch:</b> looking up/down presses the drum rim into the frame — a rounded
+     *   "well edge" that is DEEPEST at the horizontal centre and tapers to the sides (the
+     *   bottom/top of a cylinder seen from inside), NOT a corner-heavy aperture.</li>
+     *   <li><b>Yaw lag:</b> after a fast flick the head is still swinging; the same rim
+     *   intrudes from the side you flicked towards, proportional to the lag angle.</li>
+     * </ul>
+     */
+    private static void drawBarrelOcclusion(net.minecraft.client.gui.GuiGraphics gg,
+                                            int w, int h, float pitch, LocalPlayer p,
+                                            ScoutEntity scout) {
+        // ---- baseline: permanent soft rim on all four edges -------------------------
+        int base = h / 40;
+        drawRim(gg, w, h, base, 150);
+
+        // ---- pitch-driven drum rim (top when looking up, bottom when looking down) --
+        float pt = Mth.clamp(Math.abs(pitch) / MAX_PITCH, 0.0F, 1.0F);
+        if (pt > 0.01F) {
+            // smooth ramp with no hard knee: depth grows with pt^1.5, max 30% of screen
+            float depthMax = h * 0.30F * (float) Math.pow(pt, 1.5);
+            // soft alpha ramp from the very start of the motion
+            int alpha = (int) (200 * Mth.clamp(pt * 1.6F, 0.12F, 1.0F)) << 24;
+            boolean up = pitch < 0;
+            drawWellEdge(gg, w, h, up, depthMax, alpha);
+        }
+
+        // ---- yaw-lag rim (side intrusion while the head is still swinging) ----------
+        // gap > 0 = the head still has to swing right; wall intrudes from the LEFT of the view
+        // gap < 0 = head swings left; wall intrudes from the RIGHT
+        float gap = Mth.wrapDegrees(Mth.wrapDegrees(p.getYRot() - scout.getYRot())
+                - scout.getTurretYaw());
+        float lag = Math.abs(gap);
+        float lt = Mth.clamp(lag / 30.0F, 0.0F, 1.0F); // full intrusion at 30° of lag
+        if (lt > 0.01F) {
+            float depthMax = w * 0.22F * (float) Math.pow(lt, 1.2);
+            int alpha = (int) (190 * Mth.clamp(lt * 1.6F, 0.10F, 1.0F)) << 24;
+            boolean wallFromLeft = gap > 0;
+            drawSideWell(gg, w, h, wallFromLeft, depthMax, alpha);
+        }
+    }
+
+    /** Soft rim on all four edges (constant barrel wall visibility). */
+    private static void drawRim(net.minecraft.client.gui.GuiGraphics gg, int w, int h,
+                                int thickness, int alphaBase) {
+        int a = alphaBase << 24;
+        // vertical edges with a slight gradient feel: two nested fills
+        gg.fill(0, 0, Math.max(1, thickness / 2), h, a | 0x000000);
+        gg.fill(Math.max(1, thickness / 2), 0, thickness, h, (alphaBase / 2) << 24 | 0x000000);
+        gg.fill(w - thickness, 0, w - Math.max(1, thickness / 2), h, (alphaBase / 2) << 24 | 0x000000);
+        gg.fill(w - Math.max(1, thickness / 2), 0, w, h, a | 0x000000);
+        // top & bottom
+        gg.fill(0, 0, w, thickness, a | 0x000000);
+        gg.fill(0, h - thickness, w, h, a | 0x000000);
+    }
+
+    /**
+     * A rounded "well edge" from the top (looking up) or bottom (looking down): deepest at the
+     * horizontal centre, tapering to the sides — the silhouette of a cylinder wall seen from
+     * inside. Drawn column-by-column with a smooth arc.
+     */
+    private static void drawWellEdge(net.minecraft.client.gui.GuiGraphics gg,
+                                     int w, int h, boolean fromTop, float depthMax, int alpha) {
+        if (depthMax < 1) return;
+        int col = alpha | 0x000000;
+        int cols = 48;
         float halfW = w * 0.5F;
         for (int i = 0; i < cols; i++) {
             float x = (i + 0.5F) * w / cols;
-            float u = (x - halfW) / halfW;             // -1 at left edge, 0 centre, +1 right edge
-            if (u < -1f) u = -1f; else if (u > 1f) u = 1f;
-            // circular arc: depth = 0 at the centre, depthMax at the edges
-            float depth = depthMax * (1.0F - (float) Math.sqrt(Math.max(0.0, 1.0 - (double) u * u)));
+            float u = (x - halfW) / halfW;                     // -1..+1 across the screen
+            // ellipse arc: deepest at centre (u=0), tapering to 0 at the edges
+            float depth = depthMax * (float) Math.sqrt(Math.max(0.0, 1.0 - (double) u * u));
             int x1 = (int) (i * (float) w / cols);
-            int x2 = (int) ((i + 1) * (float) w / cols) + 1;
-            if (depth <= 0) continue;
-            if (up) {
-                gg.fill(x1, 0, Math.min(w, x2), (int) depth, col);
+            int x2 = Math.min(w, (int) ((i + 1) * (float) w / cols) + 1);
+            if (fromTop) {
+                gg.fill(x1, 0, x2, (int) depth, col);
             } else {
-                gg.fill(x1, h - (int) depth, Math.min(w, x2), h, col);
+                gg.fill(x1, h - (int) depth, x2, h, col);
+            }
+        }
+    }
+
+    /** Same rounded edge, intruding from the left or right (yaw lag). */
+    private static void drawSideWell(net.minecraft.client.gui.GuiGraphics gg,
+                                     int w, int h, boolean fromLeft, float depthMax, int alpha) {
+        if (depthMax < 1) return;
+        int col = alpha | 0x000000;
+        int rows = 48;
+        float halfH = h * 0.5F;
+        for (int i = 0; i < rows; i++) {
+            float y = (i + 0.5F) * h / rows;
+            float v = (y - halfH) / halfH;
+            float depth = depthMax * (float) Math.sqrt(Math.max(0.0, 1.0 - (double) v * v));
+            int y1 = (int) (i * (float) h / rows);
+            int y2 = Math.min(h, (int) ((i + 1) * (float) h / rows) + 1);
+            if (fromLeft) {
+                gg.fill(0, y1, (int) depth, y2, col);
+            } else {
+                gg.fill(w - (int) depth, y1, w, y2, col);
             }
         }
     }

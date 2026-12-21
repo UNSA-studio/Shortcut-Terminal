@@ -180,6 +180,11 @@ public class ScoutEntity extends Monster {
     private static final float DRIVE_SPEED = 0.20F;
     /** Steer rate (deg per tick per unit of A/D input). Raised so corners are responsive. */
     private static final float STEER_RATE = 7.0F;
+    /**
+     * Turret traverse rate (deg per tick). 5.0 = 100°/s: a 90° flick takes ~0.9 s to catch up —
+     * the head CHASES the rider's view like a real PTZ camera instead of snapping.
+     */
+    private static final float TURRET_TRACK_RATE = 5.0F;
     /** Vertical drift damping. */
     private static final float PITCH_DAMP = 0.95F;
 
@@ -255,9 +260,19 @@ public class ScoutEntity extends Monster {
             this.yBodyRot = this.getYRot();
             this.yHeadRot = this.yBodyRot;
 
-            // turret aims at the rider's view, relative to the hull — full 360°
+            // turret CHASES the rider's view at a limited traverse rate (real PTZ camera):
+            // flick the view and the head slowly swings over — the gap IS the feel.
             if (this.isTurretAim()) {
-                this.setTurretYaw(rider.getYRot() - this.getYRot());
+                float target = Mth.wrapDegrees(rider.getYRot() - this.getYRot());
+                float gap = Mth.wrapDegrees(target - this.getTurretYaw());
+                float maxStep = TURRET_TRACK_RATE;
+                float step;
+                if (Math.abs(gap) <= maxStep) {
+                    step = gap; // close enough: settle exactly on the aim point
+                } else {
+                    step = Math.signum(gap) * maxStep;
+                }
+                this.setTurretYaw(this.getTurretYaw() + step);
             }
 
             // drive along the hull heading only
