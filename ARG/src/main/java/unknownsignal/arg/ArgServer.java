@@ -199,6 +199,14 @@ public final class ArgServer {
         } else if (cmd.startsWith("fp")) {
             String rest = cmd.length() > 2 ? cmd.substring(2).trim() : "";
             result = FakePlayers.parse(rest);
+        } else if (cmd.startsWith("rec")) {
+            String rest = cmd.length() > 3 ? cmd.substring(3).trim() : "";
+            result = unknownsignal.arg.client.RecModeTerminal.parse(rest);
+        } else if (cmd.startsWith("radio")) {
+            result = unknownsignal.arg.item.NumbersRadioTerminal.broadcast();
+        } else if (cmd.startsWith("decode")) {
+            String rest = cmd.length() > 6 ? cmd.substring(6).trim() : "";
+            result = unknownsignal.arg.item.CipherTerminal.parse(rest);
         } else if (cmd.startsWith("msw")) {
             String rest = cmd.length() > 3 ? cmd.substring(3).trim() : "";
             int perm = 0; // system level by default

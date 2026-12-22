@@ -18,6 +18,9 @@ public final class ArgCreativeTabs {
                     .icon(() -> new ItemStack(ArgRegistries.SCOUT_SPAWN_EGG.get()))
                     .displayItems((params, output) -> {
                         output.accept(ArgRegistries.SCOUT_SPAWN_EGG.get());
+                        output.accept(ArgRegistries.VHS_TAPE.get());
+                        output.accept(ArgRegistries.NUMBERS_RADIO.get());
+                        output.accept(ArgRegistries.CIPHER_NOTE.get());
                     })
                     .build());
 

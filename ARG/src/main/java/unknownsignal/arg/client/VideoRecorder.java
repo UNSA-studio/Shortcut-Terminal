@@ -148,38 +148,49 @@ final class VideoRecorder {
             return;
         }
         double fps = frames / Math.max(1.0, (System.currentTimeMillis() - startMs) / 1000.0);
+        String rateArg = String.format("%.3f", Math.min(fps, 60.0));
+        int crf = unknownsignal.arg.ArgConfig.recCrf();
+
+        // codec selection honours the config screen (AUTO / AV1 / H264)
+        var choice = unknownsignal.arg.ArgConfig.recCodec();
+        boolean wantAv1 = choice == unknownsignal.arg.ArgConfig.VideoCodec.AV1
+                || (choice == unknownsignal.arg.ArgConfig.VideoCodec.AUTO);
+        int crfAv1 = crf > 0 ? crf : 34;
+        int crfH264 = crf > 0 ? crf : 23;
+
         String[] args = {
                 "-y",
                 "-f", "rawvideo",
                 "-pix_fmt", "bgra",
                 "-s", w + "x" + h,
-                "-r", String.format("%.3f", Math.min(fps, 60.0)),
+                "-r", rateArg,
                 "-i", rawFile.toString(),
-                "-c:v", "libaom-av1",
-                "-cpu-used", "8",
-                "-crf", "34",
+                "-c:v", wantAv1 ? "libaom-av1" : "libx264",
+                wantAv1 ? "-cpu-used" : "-preset", wantAv1 ? "8" : "veryfast",
+                "-crf", String.valueOf(wantAv1 ? crfAv1 : crfH264),
                 "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart",
                 outFile.toString()
         };
-        ArgMod.LOGGER.info("ARG REC: encoding {} frames -> {}", frames, outFile);
+        ArgMod.LOGGER.info("ARG REC: encoding {} frames -> {} ({})", frames, outFile,
+                wantAv1 ? "libaom-av1" : "libx264");
         var session = com.arthenica.ffmpegkit.FFmpegKit.executeWithArguments(args);
         boolean ok = session.getReturnCode().isValueSuccess();
-        encoderLabelText = ok ? "AV1" : "FAILED";
-        if (!ok) {
-            // libaom missing/too slow? fall back to x264
+        encoderLabelText = wantAv1 ? "AV1" : "H.264";
+        if (!ok && wantAv1) {
+            // AV1 encode failed (too slow for the device?) — retry once with x264
             ArgMod.LOGGER.warn("ARG REC: AV1 encode failed (rc={}), retrying with libx264",
-                    session.getFailStackTrace() != null ? session.getReturnCode() : "timeout");
+                    session.getReturnCode());
             String[] h264 = {
                     "-y",
                     "-f", "rawvideo",
                     "-pix_fmt", "bgra",
                     "-s", w + "x" + h,
-                    "-r", String.format("%.3f", Math.min(fps, 60.0)),
+                    "-r", rateArg,
                     "-i", rawFile.toString(),
                     "-c:v", "libx264",
                     "-preset", "veryfast",
-                    "-crf", "23",
+                    "-crf", String.valueOf(crfH264),
                     "-pix_fmt", "yuv420p",
                     "-movflags", "+faststart",
                     outFile.toString()

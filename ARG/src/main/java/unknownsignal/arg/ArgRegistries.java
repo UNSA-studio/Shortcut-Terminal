@@ -33,6 +33,14 @@ public final class ArgRegistries {
     public static final DeferredItem<SpawnEggItem> SCOUT_SPAWN_EGG = ITEMS.register("scout_spawn_egg",
             () -> new SpawnEggItem(SCOUT.get(), 0x5A6E6A, 0xC2D8D0, new Item.Properties()));
 
+    /** ARG flavor items (terminal-linked props). */
+    public static final DeferredItem<Item> VHS_TAPE = ITEMS.register("vhs_tape",
+            () -> new unknownsignal.arg.item.VhsTapeItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> NUMBERS_RADIO = ITEMS.register("numbers_radio",
+            () -> new unknownsignal.arg.item.NumbersRadioItem(new Item.Properties()));
+    public static final DeferredItem<Item> CIPHER_NOTE = ITEMS.register("cipher_note",
+            () -> new unknownsignal.arg.item.CipherNoteItem(new Item.Properties().stacksTo(16)));
+
     private ArgRegistries() {}
 
     public static void register(IEventBus modEventBus) {

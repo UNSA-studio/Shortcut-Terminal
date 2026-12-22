@@ -30,6 +30,29 @@ public final class ArgConfig {
                             "'https://...' = direct image URL (cached in ARG/skins/).")
                     .define("skin", "");
 
+    private static final ModConfigSpec.EnumValue<VideoCodec> CODEC =
+            BUILDER.comment("Video codec for REC recordings. AUTO = AV1 if the bundled encoder works, else H.264.",
+                            "Values: AUTO, AV1, H264")
+                    .defineEnum("recording.codec", VideoCodec.AUTO);
+
+    private static final ModConfigSpec.IntValue REC_CRF =
+            BUILDER.comment("Recording quality (CRF). Lower = better quality and bigger files.",
+                            "AV1: 18-40 recommended (34 default). H.264: 18-28 recommended (23 default).")
+                    .defineInRange("recording.crf", 0, 0, 51);
+
+    public enum VideoCodec { AUTO, AV1, H264 }
+
+    /** Codec selection for the recorder. */
+    public static VideoCodec recCodec() {
+        return CODEC.get();
+    }
+
+    /** CRF override; 0 = codec default (34 for AV1, 23 for H.264). */
+    public static int recCrf() {
+        int v = REC_CRF.get();
+        return v > 0 ? v : 0;
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Resolved skin: null = vanilla default, else a local file or ResourceLocation. */
