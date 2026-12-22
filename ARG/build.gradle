@@ -18,8 +18,18 @@ dependencies {
     // Polaris Obj Importer (modid obj_importer) — a vanilla-vertex GLB/OBJ renderer.
     // No compute shaders, no instanced draws — vanilla RenderType + VertexConsumer only.
     compileOnly files(
-            'libs/obj_importer-0.5.0.jar'
+            'libs/obj_importer-0.5.0.jar',
+            'libs/ffmpegkit-classes.jar'
     )
+}
+
+// Embed the FFmpegKit Java classes into the mod jar (natives ship under assets/ffmpegkit/<abi>/
+// and are extracted + System.load()ed at runtime by NativeLibs — no external ffmpeg needed).
+tasks.named('jar', Jar).configure {
+    from(zipTree('libs/ffmpegkit-classes.jar')) {
+        exclude 'META-INF/**'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 neoForge {

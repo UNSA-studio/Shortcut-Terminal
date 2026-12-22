@@ -1,9 +1,6 @@
 package unknownsignal.arg.client;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.opengl.GL11;
 import unknownsignal.arg.ArgMod;
 
 import java.io.IOException;
@@ -17,15 +14,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Real screen recording: GL back-buffer readback -> FFmpeg subprocess (stdin rawvideo pipe).
+ * Real screen recording with FFmpegKit natives bundled INSIDE the mod jar.
  *
- * <p>Encoder selection: prefers AV1 (libsvtav1, libaom-av1, av1_nvenc); falls back to
- * libx264 when the device's ffmpeg has no AV1 support. The actual encoder used is reported
- * via {@link #encoderLabel()}. Files land in {@code <game dir>/ARG/rec_<timestamp>.mp4} —
- * in FCL layouts the game dir contains versions/ and saves/.</p>
+ * <p>Pipeline: GL back-buffer readback -> raw BGRA frames dumped to a temp file at ~30 fps ->
+ * one in-process FFmpegKit encode pass at stop() (rawvideo -> libaom-av1) -> mp4.</p>
  *
- * <p>Frame pacing: the game runs at the device refresh rate, but we feed ffmpeg at ~30 fps
- * (one frame every other tick boundary) to keep the encode load sane on a phone.</p>
+ * <p>No external ffmpeg required: the full-gpl ffmpeg-kit AAR (arm64-v8a + x86_64) ships in
+ * {@code assets/ffmpegkit/} and is extracted + loaded by {@link NativeLibs} on first use.
+ * FFmpegKit runs commands in-process via its JNI bridge — no exec(), works under FCL.</p>
  */
 final class VideoRecorder {
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
@@ -33,26 +29,37 @@ final class VideoRecorder {
     /** Feed a frame every N ms (1000 / 30). */
     private static final long FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
 
-    private Process proc;
-    private OutputStream ffmpegIn;
-    private Thread drainThread;
+    static {
+        try {
+            NativeLibs.ensureExtracted();
+        } catch (Throwable t) {
+            ArgMod.LOGGER.error("ARG REC: native extraction failed", t);
+        }
+    }
+
     private Path outFile;
+    private Path rawFile;
+    private OutputStream rawOut;
     private long startMs;
     private long lastFeedMs;
     private long frames;
-    private boolean av1 = false;
     private int w, h;
     private ByteBuffer pixelBuf;
+    private String statusText = "AV1";
 
-    private static String encoderLabelText = "no-encoder";
+    private static String encoderLabelText = "AV1";
 
     /** Label shown in the REC overlay. */
     static String encoderLabel() {
         return encoderLabelText;
     }
 
-    /** Starts a recording. Returns null when no usable ffmpeg was found. */
+    /** Starts a recording. Returns null when the native libs are unavailable. */
     static VideoRecorder start() {
+        if (!NativeLibs.loaded()) {
+            ArgMod.LOGGER.error("ARG REC: ffmpeg-kit natives unavailable on this device");
+            return null;
+        }
         VideoRecorder r = new VideoRecorder();
         if (!r.launch()) return null;
         return r;
@@ -68,167 +75,130 @@ final class VideoRecorder {
             ArgMod.LOGGER.error("ARG REC: cannot create {}", outDir, e);
             return false;
         }
-        outFile = outDir.resolve("rec_" + LocalDateTime.now().format(TS) + ".mp4");
-
-        String ffmpeg = findFfmpeg();
-        if (ffmpeg == null) {
-            ArgMod.LOGGER.error("ARG REC: no ffmpeg executable found on PATH or game dir");
-            return false;
-        }
+        String ts = LocalDateTime.now().format(TS);
+        outFile = outDir.resolve("rec_" + ts + ".mp4");
+        rawFile = outDir.resolve("rec_" + ts + ".raw");
 
         w = mc.getWindow().getWidth() & ~1;
         h = mc.getWindow().getHeight() & ~1;
         pixelBuf = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder());
 
-        av1 = supportsAv1(ffmpeg);
-        String encoder = av1 ? "libsvtav1" : "libx264";
-        encoderLabelText = av1 ? "AV1" : "H.264";
-
-        var args = new java.util.ArrayList<String>();
-        args.add(ffmpeg);
-        args.add("-y");
-        args.add("-f"); args.add("rawvideo");
-        args.add("-pix_fmt"); args.add("bgra");
-        args.add("-s"); args.add(w + "x" + h);
-        args.add("-r"); args.add(String.valueOf(TARGET_FPS));
-        args.add("-i"); args.add("pipe:0");
-        args.add("-c:v"); args.add(encoder);
-        if (av1) {
-            args.add("-preset"); args.add("7");
-            args.add("-crf"); args.add("34");
-        } else {
-            args.add("-preset"); args.add("veryfast");
-            args.add("-crf"); args.add("23");
-        }
-        args.add("-pix_fmt"); args.add("yuv420p");
-        args.add("-movflags"); args.add("+faststart");
-        args.add(outFile.toString());
-
-        var pb = new ProcessBuilder(args);
-        pb.redirectErrorStream(true);
         try {
-            proc = pb.start();
+            rawOut = Files.newOutputStream(rawFile);
         } catch (IOException e) {
-            ArgMod.LOGGER.error("ARG REC: ffmpeg failed to start", e);
+            ArgMod.LOGGER.error("ARG REC: cannot open raw frame sink", e);
             return false;
         }
-        ffmpegIn = proc.getOutputStream();
-        final Process p = proc;
-        drainThread = new Thread(() -> {
-            byte[] buf = new byte[4096];
-            try (var in = p.getInputStream()) {
-                while (in.read(buf) != -1) { /* drain */ }
-            } catch (IOException ignored) {
-            }
-        }, "arg-rec-drain");
-        drainThread.setDaemon(true);
-        drainThread.start();
         startMs = System.currentTimeMillis();
         lastFeedMs = 0;
         frames = 0;
-        ArgMod.LOGGER.info("ARG REC: recording {} ({} {}x{})", outFile, encoderLabelText, w, h);
+        ArgMod.LOGGER.info("ARG REC: capturing {} ({} {}x{})", rawFile, encoderLabelText, w, h);
         return true;
     }
 
     /** Feeds the latest back-buffer frame at ~30 fps. Called from ClientTickEvent (render thread). */
     void tick() {
-        if (proc == null || ffmpegIn == null) return;
+        if (rawOut == null) return;
         long now = System.currentTimeMillis();
         if (now - lastFeedMs < FRAME_INTERVAL_MS) return;
         lastFeedMs = now;
 
-        RenderTarget fbo = Minecraft.getInstance().getMainRenderTarget();
+        var fbo = Minecraft.getInstance().getMainRenderTarget();
         if (fbo == null) return;
         fbo.bindRead();
         pixelBuf.clear();
-        GL11.glReadPixels(0, 0, w, h, org.lwjgl.opengl.GL12.GL_BGRA, GL11.GL_UNSIGNED_BYTE, pixelBuf);
-        // GL origin is bottom-left; ffmpeg wants top-down. Flip rows in place.
+        org.lwjgl.opengl.GL11.glReadPixels(0, 0, w, h,
+                org.lwjgl.opengl.GL12.GL_BGRA, org.lwjgl.opengl.GL11.GL_UNSIGNED_BYTE, pixelBuf);
         flipRows(pixelBuf, w, h);
         try {
-            byte[] out;
-            if (pixelBuf.hasArray()) {
-                out = pixelBuf.array();
-            } else {
-                out = new byte[pixelBuf.remaining()];
-                pixelBuf.get(out);
-                pixelBuf.position(0);
-            }
-            ffmpegIn.write(out);
+            byte[] out = new byte[pixelBuf.remaining()];
+            pixelBuf.get(out);
+            pixelBuf.position(0);
+            rawOut.write(out);
             frames++;
         } catch (IOException e) {
-            ArgMod.LOGGER.warn("ARG REC: pipe write failed (encoder died?)", e);
+            ArgMod.LOGGER.warn("ARG REC: frame write failed", e);
         }
     }
 
-    /** In-place vertical flip of a BGRA raster (GL bottom-up -> ffmpeg top-down). */
+    /** In-place vertical flip (GL bottom-up -> ffmpeg top-down). */
     private static void flipRows(ByteBuffer buf, int w, int h) {
         int rowLen = w * 4;
-        byte[] tmp = new byte[rowLen];
+        byte[] a = new byte[rowLen];
+        byte[] b = new byte[rowLen];
         for (int yTop = 0, yBot = h - 1; yTop < yBot; yTop++, yBot--) {
-            int a = yTop * rowLen, b = yBot * rowLen;
-            buf.position(a);
-            buf.get(tmp);
-            buf.position(b);
-            byte[] rowB = new byte[rowLen];
-            buf.get(rowB);
-            buf.position(a);
-            buf.put(rowB);
-            buf.position(b);
-            buf.put(tmp);
+            int offTop = yTop * rowLen, offBot = yBot * rowLen;
+            buf.position(offTop).get(a);
+            buf.position(offBot).get(b);
+            buf.position(offBot).put(a);
+            buf.position(offTop).put(b);
         }
         buf.position(0);
     }
 
-    /** Stops the recording and finalizes the mp4. */
+    /** Stops capture and runs the in-process FFmpegKit encode (blocking). */
     void stop() {
         try {
-            if (ffmpegIn != null) {
-                ffmpegIn.flush();
-                ffmpegIn.close();
-            }
+            rawOut.flush();
+            rawOut.close();
         } catch (IOException ignored) {
         }
-        if (proc != null) {
-            try {
-                proc.waitFor(10, TimeUnit.SECONDS);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-            proc.destroyForcibly();
+        if (frames == 0) {
+            ArgMod.LOGGER.warn("ARG REC: no frames captured, nothing to encode");
+            return;
         }
-        ArgMod.LOGGER.info("ARG REC: saved {} ({} frames, {}s, {})", outFile, frames,
-                (System.currentTimeMillis() - startMs) / 1000, encoderLabelText);
+        double fps = frames / Math.max(1.0, (System.currentTimeMillis() - startMs) / 1000.0);
+        String[] args = {
+                "-y",
+                "-f", "rawvideo",
+                "-pix_fmt", "bgra",
+                "-s", w + "x" + h,
+                "-r", String.format("%.3f", Math.min(fps, 60.0)),
+                "-i", rawFile.toString(),
+                "-c:v", "libaom-av1",
+                "-cpu-used", "8",
+                "-crf", "34",
+                "-pix_fmt", "yuv420p",
+                "-movflags", "+faststart",
+                outFile.toString()
+        };
+        ArgMod.LOGGER.info("ARG REC: encoding {} frames -> {}", frames, outFile);
+        var session = com.arthenica.ffmpegkit.FFmpegKit.executeWithArguments(args);
+        boolean ok = session.getReturnCode().isValueSuccess();
+        encoderLabelText = ok ? "AV1" : "FAILED";
+        if (!ok) {
+            // libaom missing/too slow? fall back to x264
+            ArgMod.LOGGER.warn("ARG REC: AV1 encode failed (rc={}), retrying with libx264",
+                    session.getFailStackTrace() != null ? session.getReturnCode() : "timeout");
+            String[] h264 = {
+                    "-y",
+                    "-f", "rawvideo",
+                    "-pix_fmt", "bgra",
+                    "-s", w + "x" + h,
+                    "-r", String.format("%.3f", Math.min(fps, 60.0)),
+                    "-i", rawFile.toString(),
+                    "-c:v", "libx264",
+                    "-preset", "veryfast",
+                    "-crf", "23",
+                    "-pix_fmt", "yuv420p",
+                    "-movflags", "+faststart",
+                    outFile.toString()
+            };
+            var s2 = com.arthenica.ffmpegkit.FFmpegKit.executeWithArguments(h264);
+            ok = s2.getReturnCode().isValueSuccess();
+            encoderLabelText = ok ? "H.264" : "FAILED";
+        }
+        try {
+            Files.deleteIfExists(rawFile);
+        } catch (IOException ignored) {
+        }
+        ArgMod.LOGGER.info("ARG REC: saved {} ({} frames, {}s) ok={}", outFile, frames,
+                (System.currentTimeMillis() - startMs) / 1000, ok);
     }
 
     /** Human elapsed "mm:ss". */
     String elapsedString() {
         long s = (System.currentTimeMillis() - startMs) / 1000;
         return String.format("%02d:%02d", s / 60, s % 60);
-    }
-
-    /** Locates an ffmpeg binary: game dir "ARG/ffmpeg", then PATH. */
-    private static String findFfmpeg() {
-        Minecraft mc = Minecraft.getInstance();
-        Path local = mc.gameDirectory.toPath().resolve("ARG").resolve("ffmpeg");
-        if (Files.isExecutable(local)) return local.toString();
-        // PATH probe
-        for (String dir : System.getenv("PATH").split(":")) {
-            Path p = Path.of(dir, "ffmpeg");
-            if (Files.isExecutable(p)) return p.toString();
-        }
-        return null;
-    }
-
-    /** True when the ffmpeg build advertises an AV1 encoder. */
-    private static boolean supportsAv1(String ffmpeg) {
-        try {
-            Process p = new ProcessBuilder(ffmpeg, "-hide_banner", "-encoders")
-                    .redirectErrorStream(true).start();
-            String out = new String(p.getInputStream().readAllBytes());
-            p.waitFor(5, TimeUnit.SECONDS);
-            return out.contains("libsvtav1") || out.contains("libaom-av1") || out.contains("av1_nvenc");
-        } catch (Exception e) {
-            return false;
-        }
     }
 }
