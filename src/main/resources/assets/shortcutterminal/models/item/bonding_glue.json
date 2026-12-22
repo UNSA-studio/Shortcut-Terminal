@@ -1,4 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/slime_ball" }
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "shortcutterminal:item/bonding_glue"
+  }
 }
