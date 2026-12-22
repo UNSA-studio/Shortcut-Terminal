@@ -195,7 +195,10 @@ public final class ArgServer {
                     "rc forward|back [blocks] | left|right [deg]",
                     "rc stc ±deg (lens pitch) | rtl ±deg (lens yaw)",
                     "rc thermal|uv|normal|lens | sonar on|off | power on|off | stop | status",
-                    "fp nm:<name> ey:NO|YES [elt:<n>s|m] — fake player (list entry / materialized)"));
+                    "fp nm:<name> ey:NO|YES [elt:<n>s|m] — fake player (list entry / materialized)",
+                    "rec on|off|status — toggle the screen recorder (codec in config)",
+                    "radio — broadcast a numbers-station burst",
+                    "decode <shift> <text> | decode br <text> — Caesar cipher decoder"));
         } else if (cmd.startsWith("fp")) {
             String rest = cmd.length() > 2 ? cmd.substring(2).trim() : "";
             result = FakePlayers.parse(rest);
