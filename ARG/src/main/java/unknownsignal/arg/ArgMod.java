@@ -20,10 +20,12 @@ public final class ArgMod {
         ArgRegistries.register(modEventBus);
 ArgCreativeTabs.register(modEventBus);
         ArgConfig.register(container);
+        // ModConfigEvent is an IModBusEvent: it MUST be registered on the mod bus,
+        // not NeoForge.EVENT_BUS (registering it there crashes the mod constructor).
+        modEventBus.register(ArgConfig.class);
         // game-bus listener (server tick drives the fp elt countdown); registered manually so
         // it works on any dist without @EventBusSubscriber Dist filtering pitfalls.
         NeoForge.EVENT_BUS.register(ArgServerEvents.class);
-        NeoForge.EVENT_BUS.register(ArgConfig.class);
     }
 
     /** Server-side game-bus events (common dist). */
