@@ -44,8 +44,14 @@ final class NativeLibs {
 
         String abi = currentAbi();
         String base = "assets/ffmpegkit/" + abi + "/";
+        // Verified against the shipped .so files' DT_NEEDED tables (ELF parse):
+        //  - libavutil NEEDS libc++_shared.so  -> libc++_shared must come FIRST
+        //  - libavfilter NEEDS libswscale/libavformat/libavcodec/libswresample/libavutil
+        //  - libffmpegkit NEEDS all av* libs
+        // (Android does resolve DT_NEEDED transitively from the same dir, but explicit
+        //  ordering is deterministic and avoids any namespace search quirks.)
         List<String> order = List.of(
-                "libavutil.so", "libavdevice.so", "libc++_shared.so", "libswresample.so",
+                "libc++_shared.so", "libavutil.so", "libavdevice.so", "libswresample.so",
                 "libswscale.so", "libavformat.so", "libavcodec.so", "libavfilter.so",
                 "libffmpegkit.so");
 
