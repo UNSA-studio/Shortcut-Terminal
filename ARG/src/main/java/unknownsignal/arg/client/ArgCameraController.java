@@ -332,48 +332,44 @@ public final class ArgCameraController {
     /**
      * A rounded aperture rim from the top (looking up) or bottom (looking down): the blocked
      * band is THIN at the horizontal centre and DEEPEST at the screen edges — the visible
-     * aperture is a circle, so its boundary bulges toward the tilt direction at the centre
-     * (a "smile" arc when looking up). Drawn column-by-column with the mirrored arc.
+     * aperture is a circle, so its boundary bulges toward the tilt direction at the centre.
+     * Rendered per-pixel-column (1px columns) so the arc is SMOOTH, no visible stair bands.
      */
     private static void drawWellEdge(net.minecraft.client.gui.GuiGraphics gg,
                                      int w, int h, boolean fromTop, float depthMax, int alpha) {
         if (depthMax < 1) return;
         int col = alpha | 0x000000;
-        int cols = 48;
         float halfW = w * 0.5F;
-        for (int i = 0; i < cols; i++) {
-            float x = (i + 0.5F) * w / cols;
-            float u = (x - halfW) / halfW;                     // -1..+1 across the screen
+        for (int x = 0; x < w; x++) {
+            float u = (x + 0.5F - halfW) / halfW;              // -1..+1 across the screen
             // mirrored arc: thin at centre (u=0), deepest at the edges (|u|=1)
             float depth = depthMax * (1.0F - (float) Math.sqrt(Math.max(0.0, 1.0 - (double) u * u)));
-            int x1 = (int) (i * (float) w / cols);
-            int x2 = Math.min(w, (int) ((i + 1) * (float) w / cols) + 1);
+            int d = (int) depth;
+            if (d <= 0) continue;
             if (fromTop) {
-                gg.fill(x1, 0, x2, (int) depth, col);
+                gg.fill(x, 0, x + 1, d, col);
             } else {
-                gg.fill(x1, h - (int) depth, x2, h, col);
+                gg.fill(x, h - d, x + 1, h, col);
             }
         }
     }
 
-    /** Same mirrored arc, intruding from the left or right (yaw lag). */
+    /** Same smooth per-row arc, intruding from the left or right (yaw lag). */
     private static void drawSideWell(net.minecraft.client.gui.GuiGraphics gg,
                                      int w, int h, boolean fromLeft, float depthMax, int alpha) {
         if (depthMax < 1) return;
         int col = alpha | 0x000000;
-        int rows = 48;
         float halfH = h * 0.5F;
-        for (int i = 0; i < rows; i++) {
-            float y = (i + 0.5F) * h / rows;
-            float v = (y - halfH) / halfH;
+        for (int y = 0; y < h; y++) {
+            float v = (y + 0.5F - halfH) / halfH;
             // mirrored arc: thin at centre, deepest at top/bottom screen edges
             float depth = depthMax * (1.0F - (float) Math.sqrt(Math.max(0.0, 1.0 - (double) v * v)));
-            int y1 = (int) (i * (float) h / rows);
-            int y2 = Math.min(h, (int) ((i + 1) * (float) h / rows) + 1);
+            int d = (int) depth;
+            if (d <= 0) continue;
             if (fromLeft) {
-                gg.fill(0, y1, (int) depth, y2, col);
+                gg.fill(0, y, d, y + 1, col);
             } else {
-                gg.fill(w - (int) depth, y1, w, y2, col);
+                gg.fill(w - d, y, w, y + 1, col);
             }
         }
     }

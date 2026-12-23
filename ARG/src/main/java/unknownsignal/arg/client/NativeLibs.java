@@ -44,15 +44,17 @@ final class NativeLibs {
 
         String abi = currentAbi();
         String base = "assets/ffmpegkit/" + abi + "/";
-        // Verified against the shipped .so files' DT_NEEDED tables (ELF parse):
-        //  - libavutil NEEDS libc++_shared.so  -> libc++_shared must come FIRST
-        //  - libavfilter NEEDS libswscale/libavformat/libavcodec/libswresample/libavutil
-        //  - libffmpegkit NEEDS all av* libs
-        // (Android does resolve DT_NEEDED transitively from the same dir, but explicit
-        //  ordering is deterministic and avoids any namespace search quirks.)
+        // Verified by parsing DT_NEEDED tables of the shipped .so files (ELF parse):
+        //   libavcodec    NEEDS libc++_shared, swresample, avutil
+        //   libavformat   NEEDS libc++_shared, avcodec, avutil
+        //   libavfilter   NEEDS libc++_shared, swscale, avformat, avcodec, swresample, avutil
+        //   libavdevice   NEEDS libc++_shared, avfilter, avformat, avcodec, avutil
+        //   libffmpegkit  NEEDS all of the above
+        // Android's linker resolves DT_NEEDED at dlopen time, so every dependency must be
+        // loaded BEFORE its dependent — this is the exact topological order of that graph.
         List<String> order = List.of(
-                "libc++_shared.so", "libavutil.so", "libavdevice.so", "libswresample.so",
-                "libswscale.so", "libavformat.so", "libavcodec.so", "libavfilter.so",
+                "libc++_shared.so", "libavutil.so", "libswresample.so", "libavcodec.so",
+                "libswscale.so", "libavformat.so", "libavfilter.so", "libavdevice.so",
                 "libffmpegkit.so");
 
         List<Path> toLoad = new ArrayList<>();
