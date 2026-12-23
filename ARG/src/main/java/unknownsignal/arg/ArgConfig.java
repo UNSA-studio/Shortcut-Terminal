@@ -9,13 +9,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * ARG config (config/arg-common.toml) — editable in the mods config screen too
  * (NeoForge auto-generates entries for ModConfigSpec values).
  *
+ * <p>Translation keys (arg lang files provide zh_cn / en_us):
  * <pre>
- * [fakeplayers]
- * # Skin for fake players. Three forms:
- * #   ""                  = vanilla default (steve/alex split by UUID)
- * #   "arg:textures/..."  = a ResourceLocation inside any mod/jar
- * #   "https://...png"    = a direct image URL, downloaded once and cached in ARG/skins/
- * skin = ""
+ *   arg.configuration.title                       = screen title
+ *   arg.configuration.section.arg_common_toml     = COMMON section button
+ *   arg.fakeplayers.skin (+ .tooltip)             = skin entry
+ *   arg.recording.codec (+ .tooltip)              = codec entry
+ *   arg.recording.crf (+ .tooltip)                = CRF entry
  * </pre>
  */
 public final class ArgConfig {
@@ -28,19 +28,29 @@ public final class ArgConfig {
                             "Empty = vanilla default (steve/alex).",
                             "'modid:path' = texture inside a jar.",
                             "'https://...' = direct image URL (cached in ARG/skins/).")
+                    .translation("arg.fakeplayers.skin")
                     .define("skin", "");
 
     private static final ModConfigSpec.EnumValue<VideoCodec> CODEC =
             BUILDER.comment("Video codec for REC recordings. AUTO = AV1 if the bundled encoder works, else H.264.",
                             "Values: AUTO, AV1, H264")
+                    .translation("arg.recording.codec")
                     .defineEnum("recording.codec", VideoCodec.AUTO);
 
     private static final ModConfigSpec.IntValue REC_CRF =
             BUILDER.comment("Recording quality (CRF). Lower = better quality and bigger files.",
                             "AV1: 18-40 recommended (34 default). H.264: 18-28 recommended (23 default).")
+                    .translation("arg.recording.crf")
                     .defineInRange("recording.crf", 0, 0, 51);
 
-    public enum VideoCodec { AUTO, AV1, H264 }
+    public enum VideoCodec implements net.neoforged.neoforge.common.TranslatableEnum {
+        AUTO, AV1, H264;
+
+        @Override
+        public String getTranslationKey() {
+            return "arg.recording.codec.value." + name().toLowerCase();
+        }
+    }
 
     /** Codec selection for the recorder. */
     public static VideoCodec recCodec() {

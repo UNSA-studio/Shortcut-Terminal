@@ -30,11 +30,9 @@ final class VideoRecorder {
     private static final long FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
 
     static {
-        try {
-            NativeLibs.ensureExtracted();
-        } catch (Throwable t) {
-            ArgMod.LOGGER.error("ARG REC: native extraction failed", t);
-        }
+        // NOTE: deliberately NOT loading natives here. A throw inside <clinit> poisons the
+        // class forever (NoClassDefFoundError on every later touch). Loading is retried
+        // lazily in start() instead.
     }
 
     private Path outFile;
@@ -56,6 +54,14 @@ final class VideoRecorder {
 
     /** Starts a recording. Returns null when the native libs are unavailable. */
     static VideoRecorder start() {
+        if (!NativeLibs.loaded()) {
+            // lazy retry: extraction may now succeed (e.g. after a fix / storage change)
+            try {
+                NativeLibs.ensureExtracted();
+            } catch (Throwable t) {
+                ArgMod.LOGGER.error("ARG REC: native extraction failed", t);
+            }
+        }
         if (!NativeLibs.loaded()) {
             ArgMod.LOGGER.error("ARG REC: ffmpeg-kit natives unavailable on this device");
             return null;

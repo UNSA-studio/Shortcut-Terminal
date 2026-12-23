@@ -1,0 +1,23 @@
+{
+  "key.categories.arg": "ARG",
+  "key.arg.lens_mode": "切换镜头模式（普通 / 热成像 / 紫外）",
+  "key.arg.power": "探测车电源开关（天线 / 声呐 / 光学）",
+  "key.arg.rec": "切换 REC 录屏模式",
+  "entity.arg.scout": "探测车",
+  "item.arg.scout_spawn_egg": "探测车刷怪蛋",
+  "itemGroup.arg": "ARG 探测装备",
+  "item.arg.vhs_tape": "VHS 磁带（录像）",
+  "item.arg.numbers_radio": "数字电台",
+  "item.arg.cipher_note": "密文纸条",
+  "arg.configuration.title": "ARG 配置",
+  "arg.configuration.section.arg_common_toml": "通用配置 (arg-common.toml)",
+  "arg.fakeplayers.skin": "假玩家皮肤",
+  "arg.fakeplayers.skin.tooltip": "假玩家使用的皮肤。留空 = 原版默认（Steve/Alex）。填 '模组id:路径' 使用 jar 内贴图；填 'https://...' 图片直链会自动下载并缓存到 ARG/skins/ 目录。",
+  "arg.recording.codec": "录像编码",
+  "arg.recording.codec.tooltip": "REC 录像使用的编码器。AUTO = 优先 AV1，不可用时自动回落 H.264。可选：AUTO、AV1、H264。",
+  "arg.recording.codec.value.auto": "自动",
+  "arg.recording.codec.value.av1": "AV1",
+  "arg.recording.codec.value.h264": "H.264",
+  "arg.recording.crf": "录像画质 (CRF)",
+  "arg.recording.crf.tooltip": "CRF 数值越小画质越好、文件越大。AV1 建议 18-40（默认 34）；H.264 建议 18-28（默认 23）。填 0 = 使用各编码默认值。"
+}

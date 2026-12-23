@@ -34,7 +34,12 @@ final class NativeLibs {
         if (loaded) return;
         Minecraft mc = Minecraft.getInstance();
         Path gameDir = mc.gameDirectory.toPath();
-        nativeDir = gameDir.resolve("ARG").resolve("native");
+        // Android linker-namespace rule (see log: "not accessible for the namespace
+        // classloader-namespace"): dlopen from public storage (/storage/emulated/0, where
+        // the game dir lives under FCL) is FORBIDDEN. Only app-private paths work —
+        // libjvm.so itself is loaded from /data/data/<pkg>/app_runtime/... so that tree
+        // is dlopen-able. Derive <pkg>/files/ARG-native from java.home by walking up.
+        nativeDir = dlopenSafeDir(gameDir);
         Files.createDirectories(nativeDir);
 
         String abi = currentAbi();
@@ -76,5 +81,39 @@ final class NativeLibs {
         String arch = System.getProperty("os.arch", "").toLowerCase();
         if (arch.contains("x86")) return "x86_64";
         return "arm64-v8a"; // phones are aarch64; default to arm64
+    }
+
+    /**
+     * Picks a directory the Android linker will actually let us dlopen from.
+     *
+     * <p>Under FCL the JVM runs from {@code /data/data/com.tungsten.fcl/app_runtime/java/…};
+     * walking up from {@code java.home} and dropping {@code files} after a
+     * {@code /data/data/<pkg>} (or {@code /data/user/0/<pkg>}) prefix yields
+     * {@code /data/data/<pkg>/files/ARG-native} — app-private, dlopen-allowed.
+     * On desktop or proot environments there is no such prefix, so we fall back to
+     * {@code <gameDir>/ARG/native} (public storage is fine there).</p>
+     */
+    private static Path dlopenSafeDir(Path gameDir) {
+        try {
+            Path javaHome = Path.of(System.getProperty("java.home", ""));
+            for (Path p = javaHome; p != null; p = p.getParent()) {
+                String s = p.toString();
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                        .compile("^(/data/(?:data|user/\\d+)/[^/]+)").matcher(s);
+                if (m.find()) {
+                    Path pkg = Path.of(m.group(1));
+                    Path candidate = pkg.resolve("files").resolve("ARG-native");
+                    // writable? (FCL owns its own data dir, so yes)
+                    try {
+                        Files.createDirectories(candidate);
+                        return candidate;
+                    } catch (Exception ignored) {
+                        // fall through to next match / fallback
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return gameDir.resolve("ARG").resolve("native");
     }
 }

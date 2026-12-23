@@ -5,8 +5,19 @@
   "key.arg.rec": "Toggle REC screen-record mode",
   "entity.arg.scout": "Scout",
   "item.arg.scout_spawn_egg": "Scout Spawn Egg",
-  "itemGroup.arg": "ARG",
+  "itemGroup.arg": "ARG Recon Gear",
   "item.arg.vhs_tape": "VHS Tape (REC)",
   "item.arg.numbers_radio": "Numbers Radio",
-  "item.arg.cipher_note": "Cipher Note"
+  "item.arg.cipher_note": "Cipher Note",
+  "arg.configuration.title": "ARG Configuration",
+  "arg.configuration.section.arg_common_toml": "Common (arg-common.toml)",
+  "arg.fakeplayers.skin": "Fake player skin",
+  "arg.fakeplayers.skin.tooltip": "Skin used by fake players. Empty = vanilla default (Steve/Alex). 'modid:path' = texture inside a jar; 'https://...' = direct image URL, downloaded once and cached in ARG/skins/.",
+  "arg.recording.codec": "Recording codec",
+  "arg.recording.codec.tooltip": "Encoder for REC recordings. AUTO = AV1 if the bundled encoder works, else H.264. Values: AUTO, AV1, H264.",
+  "arg.recording.codec.value.auto": "Auto",
+  "arg.recording.codec.value.av1": "AV1",
+  "arg.recording.codec.value.h264": "H.264",
+  "arg.recording.crf": "Recording quality (CRF)",
+  "arg.recording.crf.tooltip": "Lower CRF = better quality and bigger files. AV1: 18-40 recommended (34 default). H.264: 18-28 recommended (23 default). 0 = codec default."
 }
