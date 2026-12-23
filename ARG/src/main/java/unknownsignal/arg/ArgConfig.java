@@ -46,9 +46,13 @@ public final class ArgConfig {
     public enum VideoCodec implements net.neoforged.neoforge.common.TranslatableEnum {
         AUTO, AV1, H264;
 
+        // TranslatableEnum has no getTranslationKey to override — it only carries
+        // getTranslatedName(). The config screen falls back to Component.literal(name),
+        // so we return a translatable component with our own lang key instead.
         @Override
-        public String getTranslationKey() {
-            return "arg.recording.codec.value." + name().toLowerCase();
+        public net.minecraft.network.chat.Component getTranslatedName() {
+            return net.minecraft.network.chat.Component.translatable(
+                    "arg.recording.codec.value." + name().toLowerCase());
         }
     }
 
