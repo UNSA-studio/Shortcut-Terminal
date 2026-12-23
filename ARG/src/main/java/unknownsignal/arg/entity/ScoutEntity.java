@@ -187,6 +187,8 @@ public class ScoutEntity extends Monster {
     private static final float TURRET_TRACK_RATE = 5.0F;
     /** Vertical drift damping. */
     private static final float PITCH_DAMP = 0.95F;
+    /** Eased steering input: ramps toward the raw A/D value so turns start/stop smoothly. */
+    private float steerInput = 0.0F;
     /** Wheel radius in blocks (from the GLB: wheel mesh y half-extent ≈ 0.103). */
     public static final float WHEEL_RADIUS = 0.103F;
 
@@ -318,10 +320,18 @@ public class ScoutEntity extends Monster {
     @Override
     public void travel(Vec3 travelVector) {
         if (this.isAlive() && this.isVehicle() && this.getControllingPassenger() instanceof Player rider) {
-            // A/D steer the hull (yaw grows clockwise in Minecraft); scale with forward speed so
-            // you can spin in place but the turn rate feels natural while moving.
+            // ---- tank-style steering -------------------------------------------
+            // A/D steer the hull. Turn authority scales with |forward input|:
+            //   stopped  -> 45% authority (heavy vehicle, pivots slowly in place)
+            //   cruising -> 100% authority (speed carries the turn, like a real car)
             float speedFactor = 0.45F + 0.55F * Math.abs(rider.zza);
-            float steer = -rider.xxa * STEER_RATE * speedFactor;
+            // Smooth the steering INPUT itself (accel/decel of the turn rate): A/D are binary,
+            // so a raw rate jump reads as a twitch. An eased value ramps over ~4 ticks.
+            float input = Mth.clamp(this.steerInput + Mth.clamp(-rider.xxa - this.steerInput, -0.25F, 0.25F), -1.0F, 1.0F);
+            this.steerInput = input;
+            float steer = input * STEER_RATE * speedFactor;
+            // constant-speed turn: never slow down while steering (real cars carry speed
+            // through corners; scrubbing 30% on every A press is what made corners mushy)
             this.setYRot(this.getYRot() + steer);
             this.yRotO = this.getYRot();
             this.setXRot(this.getXRot() * PITCH_DAMP);
@@ -330,17 +340,16 @@ public class ScoutEntity extends Monster {
             this.yHeadRot = this.yBodyRot;
 
             // turret CHASES the rider's view at a limited traverse rate (real PTZ camera):
-            // flick the view and the head slowly swings over — the gap IS the feel.
+            // flick the view and the head swings over smoothly with ease-out: the PTZ motor
+            // is fast when the gap is large and gentles down as it approaches the target
+            // (a proportional controller, exactly like real servo-driven camera rigs).
             if (this.isTurretAim()) {
                 float target = Mth.wrapDegrees(rider.getYRot() - this.getYRot());
                 float gap = Mth.wrapDegrees(target - this.getTurretYaw());
+                // P-controller: step = gap * responsiveness, clamped to the motor's max rate.
+                // Large flick: full-speed swing. Small correction: proportional, no overshoot.
                 float maxStep = TURRET_TRACK_RATE;
-                float step;
-                if (Math.abs(gap) <= maxStep) {
-                    step = gap; // close enough: settle exactly on the aim point
-                } else {
-                    step = Math.signum(gap) * maxStep;
-                }
+                float step = Mth.clamp(gap * 0.30F, -maxStep, maxStep);
                 this.setTurretYaw(this.getTurretYaw() + step);
             }
 

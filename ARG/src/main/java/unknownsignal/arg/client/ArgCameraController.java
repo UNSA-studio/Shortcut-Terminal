@@ -123,7 +123,10 @@ public final class ArgCameraController {
     @SubscribeEvent
     public static void onFov(ViewportEvent.ComputeFov event) {
         if (currentScout() == null) return;
-        event.setFOV(event.getFOV() + 4.0d);
+        // FIXED camera: no dynamic FOV pumping. A real CCTV/lens has a constant field of
+        // view; vanilla's speed-based FOV wobble reads as fake "perspective pumping".
+        // Pin the FOV to a fixed value slightly wider than default for the cockpit feel.
+        event.setFOV(75.0d);
     }
 
     // ------------------------------------------------------------ HUD layers
@@ -283,19 +286,23 @@ public final class ArgCameraController {
         drawRim(gg, w, h, base, 150);
 
         // ---- pitch-driven drum rim (top when looking up, bottom when looking down) --
+        // PHYSICS: the aperture is a 3D circle. When you tilt the view, the blocked band
+        // is the area OUTSIDE the projected aperture circle: it is thin at the centre of
+        // the screen and swallows the corners/edges. So the band's LOW point is at the
+        // screen edges, and the visible aperture bulges toward the tilt direction at the
+        // centre — a "smile" from the top when looking up (previous version had the arc
+        // backwards: deepest at centre, tapering to the edges).
         float pt = Mth.clamp(Math.abs(pitch) / MAX_PITCH, 0.0F, 1.0F);
         if (pt > 0.01F) {
-            // smooth ramp with no hard knee: depth grows with pt^1.5, max 30% of screen
             float depthMax = h * 0.30F * (float) Math.pow(pt, 1.5);
-            // soft alpha ramp from the very start of the motion
             int alpha = (int) (200 * Mth.clamp(pt * 1.6F, 0.12F, 1.0F)) << 24;
             boolean up = pitch < 0;
             drawWellEdge(gg, w, h, up, depthMax, alpha);
         }
 
         // ---- yaw-lag rim (side intrusion while the head is still swinging) ----------
-        // gap > 0 = the head still has to swing right; wall intrudes from the LEFT of the view
-        // gap < 0 = head swings left; wall intrudes from the RIGHT
+        // same geometry as the pitch rim, rotated 90°: band deepest at screen corners
+        // (top/bottom), thinning toward the horizontal centre — not a sideways "well".
         float gap = Mth.wrapDegrees(Mth.wrapDegrees(p.getYRot() - scout.getYRot())
                 - scout.getTurretYaw());
         float lag = Math.abs(gap);
@@ -323,9 +330,10 @@ public final class ArgCameraController {
     }
 
     /**
-     * A rounded "well edge" from the top (looking up) or bottom (looking down): deepest at the
-     * horizontal centre, tapering to the sides — the silhouette of a cylinder wall seen from
-     * inside. Drawn column-by-column with a smooth arc.
+     * A rounded aperture rim from the top (looking up) or bottom (looking down): the blocked
+     * band is THIN at the horizontal centre and DEEPEST at the screen edges — the visible
+     * aperture is a circle, so its boundary bulges toward the tilt direction at the centre
+     * (a "smile" arc when looking up). Drawn column-by-column with the mirrored arc.
      */
     private static void drawWellEdge(net.minecraft.client.gui.GuiGraphics gg,
                                      int w, int h, boolean fromTop, float depthMax, int alpha) {
@@ -336,8 +344,8 @@ public final class ArgCameraController {
         for (int i = 0; i < cols; i++) {
             float x = (i + 0.5F) * w / cols;
             float u = (x - halfW) / halfW;                     // -1..+1 across the screen
-            // ellipse arc: deepest at centre (u=0), tapering to 0 at the edges
-            float depth = depthMax * (float) Math.sqrt(Math.max(0.0, 1.0 - (double) u * u));
+            // mirrored arc: thin at centre (u=0), deepest at the edges (|u|=1)
+            float depth = depthMax * (1.0F - (float) Math.sqrt(Math.max(0.0, 1.0 - (double) u * u)));
             int x1 = (int) (i * (float) w / cols);
             int x2 = Math.min(w, (int) ((i + 1) * (float) w / cols) + 1);
             if (fromTop) {
@@ -348,7 +356,7 @@ public final class ArgCameraController {
         }
     }
 
-    /** Same rounded edge, intruding from the left or right (yaw lag). */
+    /** Same mirrored arc, intruding from the left or right (yaw lag). */
     private static void drawSideWell(net.minecraft.client.gui.GuiGraphics gg,
                                      int w, int h, boolean fromLeft, float depthMax, int alpha) {
         if (depthMax < 1) return;
@@ -358,7 +366,8 @@ public final class ArgCameraController {
         for (int i = 0; i < rows; i++) {
             float y = (i + 0.5F) * h / rows;
             float v = (y - halfH) / halfH;
-            float depth = depthMax * (float) Math.sqrt(Math.max(0.0, 1.0 - (double) v * v));
+            // mirrored arc: thin at centre, deepest at top/bottom screen edges
+            float depth = depthMax * (1.0F - (float) Math.sqrt(Math.max(0.0, 1.0 - (double) v * v)));
             int y1 = (int) (i * (float) h / rows);
             int y2 = Math.min(h, (int) ((i + 1) * (float) h / rows) + 1);
             if (fromLeft) {
