@@ -93,10 +93,12 @@ public class PlayerJoinHandler {
 
     private ItemStack getPatchouliBookSafely(ResourceLocation bookId) {
         try {
-            Class<?> patchouliAPI = Class.forName("vazkii.patchouli.api.PatchouliAPI");
-            Method getBookStack = patchouliAPI.getMethod("getBookStack", ResourceLocation.class);
-            Object result = getBookStack.invoke(null, bookId);
-            if (result instanceof ItemStack) return (ItemStack) result;
+            Class<?> apiClass = Class.forName("vazkii.patchouli.api.PatchouliAPI");
+            // PatchouliAPI itself only exposes static get() → IPatchouliAPI; getBookStack lives on the instance.
+            Object api = apiClass.getMethod("get").invoke(null);
+            Method getBookStack = api.getClass().getMethod("getBookStack", ResourceLocation.class);
+            Object result = getBookStack.invoke(api, bookId);
+            if (result instanceof ItemStack stack) return stack;
         } catch (Exception e) {
             ShortcutTerminal.LOGGER.error("Failed to create Patchouli book", e);
         }

@@ -68,10 +68,10 @@ public final class GlbModel {
             int clen = bb.getInt(pos);
             int ctype = bb.getInt(pos + 4);
             int cdata = pos + 8;
-            if ((ctype & 0xFFFFFF) == 0x4E4F534A) { // 'JSON'
+            if (ctype == 0x4E4F534A) { // 'JSON'  (exact 4-byte chunk type)
                 String s = new String(glb, cdata, clen, java.nio.charset.StandardCharsets.UTF_8);
                 root = JsonParser.parseString(s).getAsJsonObject();
-            } else if ((ctype & 0xFFFFFF) == 0x004E4942) { // 'BIN\0'
+            } else if (ctype == 0x004E4942) { // 'BIN\0'
                 binOffset = cdata; binLength = clen;
             }
             pos = cdata + clen;
