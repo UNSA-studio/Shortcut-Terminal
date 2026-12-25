@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "shortcutterminal:item/ram_stick"
+    "layer0": "shortcutterminal:item/ram_256gb"
   }
 }

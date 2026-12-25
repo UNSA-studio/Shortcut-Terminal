@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "shortcutterminal:item/ssd_drive"
+    "layer0": "shortcutterminal:item/ssd_16tb"
   }
 }
