@@ -31,7 +31,8 @@ public class AssemblyBenchBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        // ENTITYBLOCK_ANIMATED → block model not baked/drawn; only our BlockEntityRenderer draws.
+        return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
     @Nullable
