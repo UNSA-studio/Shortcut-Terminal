@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.OverlayTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -183,5 +183,9 @@ public class AssemblyBenchRenderer implements BlockEntityRenderer<AssemblyBenchB
             com.mojang.blaze3d.systems.RenderSystem.texParameter(3553, 10243, 10497);
             org.lwjgl.opengl.GL30.glGenerateMipmap(3553);
         }
+
+        /** Dynamic: not rebuilt on resource-pack reload. */
+        @Override
+        public void load(net.minecraft.server.packs.resources.ResourceManager rm) { }
     }
 }
