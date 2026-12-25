@@ -1,3 +1,6 @@
 {
-  "parent": "shortcutterminal:block/assembly_bench"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "shortcutterminal:item/assembly_bench_anim"
+  }
 }
