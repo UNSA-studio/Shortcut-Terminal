@@ -1,4 +1,5 @@
 package unsa.st.com.compute;
+import unsa.st.com.config.STConfig;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,8 +24,8 @@ public final class ComputePolicy {
 
     /** 每级字符处理速度（chars/s），L1=16，翻倍到 L9=4096。 */
     public static int charsPerSecond(int level) {
-        if (level <= 0) return 4; // 裸终端仍有极低算力渲染基础程序
-        return 8 << level;       // L1=16, L2=32 ... L9=4096
+        if (level <= 0) return STConfig.server(STConfig.BARE_CHARS_PER_SECOND); // 裸终端仍有极低算力渲染基础程序
+        return STConfig.server(STConfig.L1_CHARS_PER_SECOND) << (Math.min(level, LEVEL_MAX) - 1);       // L1=16, L2=32 ... L9=4096
     }
 
     /** 每级处理器提供的线程数（多线程处理能力）；裸终端单线程。 */
@@ -60,17 +61,18 @@ public final class ComputePolicy {
     public static int requiredLevel(String command) {
         String cmd = command == null ? "" : command.toLowerCase(Locale.ROOT);
         if (TIER0.contains(cmd)) return 0;
-        if (TIER1.contains(cmd)) return 1;
-        if (TIER2.contains(cmd)) return 4;
-        if (TIER3.contains(cmd)) return 7;
+        if (TIER1.contains(cmd)) return STConfig.server(STConfig.TIER1_LEVEL);
+        if (TIER2.contains(cmd)) return Math.max(STConfig.server(STConfig.TIER1_LEVEL), STConfig.server(STConfig.TIER2_LEVEL));
+        if (TIER3.contains(cmd)) return Math.max(STConfig.server(STConfig.TIER1_LEVEL), Math.max(STConfig.server(STConfig.TIER2_LEVEL), STConfig.server(STConfig.TIER3_LEVEL)));
         // 未知命令（附属命令）按 L1 处理：装了处理器就能跑
-        return 1;
+        return STConfig.server(STConfig.ADDON_LEVEL);
     }
 
     // ==================== 门槛与延迟 ====================
 
     /** 算力门槛失败时该命令的冷却毫秒数。 */
     public static final long GATE_COOLDOWN_MS = 3000;
+    public static long gateCooldownMs() { return STConfig.server(STConfig.GATE_COOLDOWN_MS); }
 
     /** 判断命令是否被算力门槛拦截。 */
     public static boolean isGated(String command, int installedLevel) {
@@ -85,7 +87,7 @@ public final class ComputePolicy {
         if (output == null || output.isEmpty()) return 0;
         int chars = output.length();
         long ms = (long) (chars * 1000.0 / charsPerSecond(installedLevel));
-        return Math.min(ms, 4000);
+        return Math.min(ms, STConfig.server(STConfig.MAX_OUTPUT_DELAY_MS));
     }
 
     /** STOS 横幅：ASCII 艺术字 + 版本 + 等级 + 算力。 */
@@ -167,7 +169,7 @@ public final class ComputePolicy {
     /** 低等级偶然触发 kernel panic 文本（概率 12%）。 */
     public static String maybePanic(int installedLevel, String command, java.util.Random random) {
         int req = requiredLevel(command);
-        if (req >= 4 && installedLevel < req && random.nextInt(100) < 12) {
+        if (req >= 4 && installedLevel < req && random.nextInt(100) < STConfig.server(STConfig.PANIC_PERCENT)) {
             return "*** " + PANIC_LINES[random.nextInt(PANIC_LINES.length)] + " ***\n"
                  + "[ STOS recovered. Consider upgrading your processor. ]";
         }

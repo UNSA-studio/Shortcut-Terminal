@@ -1,4 +1,5 @@
 package unsa.st.com.event;
+import unsa.st.com.config.STConfig;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,10 +11,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import unsa.st.com.ShortcutTerminal;
 import unsa.st.com.network.TriggerSyncPayload;
 
-import java.lang.reflect.Method;
+
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.*;
+
 
 public class PlayerJoinHandler {
     // 帕秋莉模组 ID 和我们的指南书 ID
@@ -22,9 +23,8 @@ public class PlayerJoinHandler {
     private static final String BOOK_GIVEN_TAG = "shortcutterminal_book_given";
 
     // 定时同步相关
-    private static final ScheduledExecutorService syncScheduler = Executors.newScheduledThreadPool(1);
-    private static final Map<UUID, ScheduledFuture<?>> playerSyncTasks = new ConcurrentHashMap<>();
-    private static final long SYNC_INTERVAL_MINUTES = 5;
+    // Server-thread tick timestamps; no background thread accesses players or config.
+    private final java.util.Map<java.util.UUID, Long> lastSync = new java.util.HashMap<>();
 
     @SubscribeEvent
     public void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -32,43 +32,43 @@ public class PlayerJoinHandler {
             // 1. 发放帕秋莉指南书（终身只发一本）
             giveGuideBook(player);
 
-            // 2. 定时同步只对真正的多人服务器有意义。
-            //    单人（集成服务端）没有"传给别人"的必要，本地文件就是服务端文件 —— 不启动，
-            //    免掉每 5 分钟两条 [Sync] 聊天栏刷屏。
-            if (isSingleplayer(player)) return;
-
-            // 3. 启动定时同步（每 5 分钟本地→服务端，带大小限制防踢线）
-            ScheduledFuture<?> task = syncScheduler.scheduleAtFixedRate(() -> {
-                try {
-                    PacketDistributor.sendToPlayer(player, new TriggerSyncPayload(true));
-                } catch (Exception e) {
-                    ShortcutTerminal.LOGGER.warn("Periodic sync failed for {}: {}", player.getName().getString(), e.getMessage());
-                }
-            }, SYNC_INTERVAL_MINUTES, SYNC_INTERVAL_MINUTES, TimeUnit.MINUTES);
-
-            playerSyncTasks.put(player.getUUID(), task);
+            if (player.getServer() != null && player.getServer().isDedicatedServer()) {
+                lastSync.put(player.getUUID(), player.getServer().overworld().getGameTime());
+            }
         }
-    }
-
-    /** 单人（内置服务端）→ true。多人专用服务器/局域网联机 → false。 */
-    private static boolean isSingleplayer(ServerPlayer player) {
-        // MinecraftServer.isSingleplayer() 只在集成服务端为 true（DedicatedServer 恒 false）
-        return player.getServer() != null && player.getServer().isSingleplayer();
     }
 
     @SubscribeEvent
     public void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            ScheduledFuture<?> task = playerSyncTasks.remove(player.getUUID());
-            if (task != null) task.cancel(false);
+        lastSync.remove(event.getEntity().getUUID());
+    }
+
+    /** World rules are read live, only on the authoritative dedicated-server thread. */
+    @SubscribeEvent
+    public void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        var server = event.getServer();
+        if (!server.isDedicatedServer()) { lastSync.clear(); return; }
+        long now = server.overworld().getGameTime();
+        if (now % 20 != 0) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            long previous = lastSync.computeIfAbsent(player.getUUID(), k -> now);
+            if (!STConfig.server(STConfig.AUTO_SYNC)) { lastSync.put(player.getUUID(), now); continue; }
+            long interval = 20L * STConfig.server(STConfig.SYNC_INTERVAL_SECONDS);
+            if (now < previous || now - previous >= interval) {
+                lastSync.put(player.getUUID(), now);
+                PacketDistributor.sendToPlayer(player, new TriggerSyncPayload(true));
+            }
         }
     }
 
-    // ========== 指南书发放逻辑 ==========
+    @SubscribeEvent
+    public void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        lastSync.clear();
+    }
 
     private void giveGuideBook(ServerPlayer player) {
         // 检测帕秋莉是否已加载
-        if (!ModList.get().isLoaded(PATCHOULI_MOD_ID)) return;
+        if (!STConfig.server(STConfig.GIVE_GUIDE) || !ModList.get().isLoaded(PATCHOULI_MOD_ID)) return;
 
         // 如果玩家已经被标记过"已发放"，跳过
         if (hasReceivedBook(player)) return;

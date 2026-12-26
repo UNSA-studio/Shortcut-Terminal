@@ -1,4 +1,5 @@
 package unsa.st.com.client;
+import unsa.st.com.config.STConfig;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -34,11 +35,11 @@ public final class ClientPayloadHandler {
         // 单人世界：服务端 = 本机，同步无意义（服务端已不再调度，这里再兜一层）。
         if (mc.hasSingleplayerServer()) return;
         if (toServer) {
-            mc.player.displayClientMessage(Component.literal("§e[Sync] File sync started, please do not shut down the game."), false);
+            if (STConfig.client(STConfig.SYNC_MESSAGES)) mc.player.displayClientMessage(Component.literal("§e[Sync] File sync started, please do not shut down the game."), false);
             UUID uuid = mc.player.getUUID();
             Map<String, String> snapshot = ClientVirtualFileSystem.getFileSystemSnapshot(uuid.toString());
             PacketDistributor.sendToServer(new SyncFileSystemPacket(uuid.toString(), snapshot));
-            mc.player.displayClientMessage(Component.literal("§a[Sync] File synchronization completed."), false);
+            if (STConfig.client(STConfig.SYNC_MESSAGES)) mc.player.displayClientMessage(Component.literal("§a[Sync] File synchronization completed."), false);
             if (TerminalScreen.getInstance() != null) {
                 TerminalScreen.getInstance().addOutputLine("§a[Sync] Auto-synced local files to server.");
             }
@@ -51,7 +52,7 @@ public final class ClientPayloadHandler {
 
     /** ServerSyncDataPayload：收到服务端文件列表并写入本地。 */
     public static void onServerSyncData(Map<String, String> files) {
-        if (Minecraft.getInstance().player != null) {
+        if (Minecraft.getInstance().player != null && STConfig.client(STConfig.SYNC_MESSAGES)) {
             Minecraft.getInstance().player.displayClientMessage(Component.literal("§a[Sync] File synchronization completed."), false);
         }
         TerminalScreen.receiveServerSyncData("", files);
@@ -78,7 +79,7 @@ public final class ClientPayloadHandler {
         try {
             Files.createDirectories(screenshotDir);
             mc.grabPanoramixScreenshot(screenshotDir.toFile(), 1024, 1024);
-            mc.player.displayClientMessage(Component.literal(
+            if (STConfig.client(STConfig.SCREENSHOT_MESSAGES)) mc.player.displayClientMessage(Component.literal(
                     "§a[Screenshot] Saved panorama files in Program/screenshots (session " + timestamp + ")"), false);
         } catch (Exception e) {
             ShortcutTerminal.LOGGER.error("Screenshot failed", e);

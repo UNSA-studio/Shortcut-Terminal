@@ -67,7 +67,7 @@ public class ClientCommandExecutor {
         int installedLevel = stosLevel();
         if (ComputePolicy.isGated(command, installedLevel)) {
             long now = System.currentTimeMillis();
-            if (now - lastGateRejectMs < ComputePolicy.GATE_COOLDOWN_MS) {
+            if (now - lastGateRejectMs < ComputePolicy.gateCooldownMs()) {
                 return "STOS: compute unit cooling down...";
             }
             lastGateRejectMs = now;

@@ -1,4 +1,5 @@
 package unsa.st.com.gui;
+import unsa.st.com.config.STConfig;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,7 +27,7 @@ public class TerminalScreen extends Screen {
     private static TerminalScreen instance;
     private final ItemStack panel;
     private int left, top, panelWidth, panelHeight, current, firstTab, historyIndex;
-    private int scroll, rowWidth = -1;
+    private int scroll, rowWidth = -1, rowColor = -1;
     private boolean dragging, dirtyRows = true, followTail = true;
     private EditBox input;
     private String playerName, notice = "";
@@ -52,11 +53,11 @@ public class TerminalScreen extends Screen {
             playerName = minecraft.player.getName().getString();
             sessions = TerminalSessionManager.getSessions(playerName);
         } else rememberInput();
-        panelWidth = Math.max(120, Math.min(600, width - 16));
-        panelHeight = Math.max(100, Math.min(340, height - 16));
+        panelWidth = Math.max(120, Math.min(STConfig.client(STConfig.PANEL_WIDTH), width - 16));
+        panelHeight = Math.max(100, Math.min(STConfig.client(STConfig.PANEL_HEIGHT), height - 16));
         left = (width - panelWidth) / 2; top = (height - panelHeight) / 2;
         input = new EditBox(font, left + PAD, inputY(), panelWidth - 2 * PAD, font.lineHeight + 3, Component.literal("Command"));
-        input.setMaxLength(4096); input.setBordered(false); input.setTextColor(0xFF88EEAA);
+        input.setMaxLength(4096); input.setBordered(false); input.setTextColor((0xFF000000 | STConfig.client(STConfig.INPUT_COLOR)));
         input.setCanLoseFocus(false);
         input.setResponder(value -> { if (sessions != null) session().draft = value; });
         addRenderableWidget(input); setInitialFocus(input);
@@ -91,7 +92,7 @@ public class TerminalScreen extends Screen {
     private void newSession() {
         rememberInput();
         String error = WindowResourcePolicy.creationError(sessions.size(), ClientHardware.cpuWindowLimit(),
-                totalMemoryUnits(), ClientHardware.totalMemoryCapacityLines());
+                totalMemoryUnits(), ClientHardware.totalMemoryCapacityLines(), HardwareSpec.windowOverhead(), STConfig.server(STConfig.RAM_PRESSURE_PERCENT));
         if (error != null) { notice = error; appendLine(session(), error); return; }
         saveCurrentSession();
         TerminalSessionManager.createSession(playerName); // Manager owns the insertion. Never sessions.add again.
@@ -111,9 +112,13 @@ public class TerminalScreen extends Screen {
         if (input == null || sessions == null) return;
         SessionData data = session();
         long now = System.currentTimeMillis();
+        if (!data.booted && data.bootLines != null && !STConfig.client(STConfig.BOOT_ANIMATION)) {
+            while (data.bootIndex < data.bootLines.size()) appendLine(data, data.bootLines.get(data.bootIndex++));
+            data.booted = true;
+        }
         if (!data.booted && data.bootLines != null && now >= data.nextBootMs) {
             appendLine(data, data.bootLines.get(data.bootIndex++));
-            data.nextBootMs = now + ComputePolicy.bootLineDelayMs(executor().stosLevel());
+            data.nextBootMs = now + Math.max(1L, (long) (ComputePolicy.bootLineDelayMs(executor().stosLevel()) * STConfig.client(STConfig.BOOT_DELAY_MULTIPLIER)));
             if (data.bootIndex >= data.bootLines.size()) {
                 data.booted = true; data.bootLines = null; saveCurrentSession();
             }
@@ -121,7 +126,7 @@ public class TerminalScreen extends Screen {
     }
     private static long lineUnits(String line) { return Math.max(1, (line.length() * 2L + 32 + 1023) / 1024); }
     private static int sessionUnits(SessionData data) {
-        long units = WindowResourcePolicy.WINDOW_OVERHEAD_UNITS;
+        long units = HardwareSpec.windowOverhead();
         if (data.outputUnits < 0) {
             data.outputUnits = 0;
             for (String line : data.outputLines) data.outputUnits += lineUnits(line);
@@ -172,11 +177,12 @@ public class TerminalScreen extends Screen {
     }
     public void addOutputLine(String text) { appendResult(session(), text); }
     private void rebuildRows() {
-        if (!dirtyRows && rowWidth == outputWidth()) return;
+        if (!dirtyRows && rowWidth == outputWidth() && rowColor == STConfig.client(STConfig.TEXT_COLOR)) return;
+        rowColor = STConfig.client(STConfig.TEXT_COLOR);
         rows.clear(); rowWidth = outputWidth();
         for (String line : session().outputLines) {
             int color = line.startsWith("STOS:") || line.startsWith("Error:") || line.startsWith("bash:") ? 0xFFFF8888
-                    : line.contains(" $ ") ? 0xFF88DDDD : 0xFF77DD99;
+                    : line.contains(" $ ") ? 0xFF88DDDD : (0xFF000000 | STConfig.client(STConfig.TEXT_COLOR));
             var parts = font.split(Component.literal(line.isEmpty() ? " " : line), rowWidth);
             for (FormattedCharSequence part : parts) rows.add(new OutputRow(part, color));
         }
@@ -184,13 +190,13 @@ public class TerminalScreen extends Screen {
     }
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (input == null || sessions == null) return;
-        g.fill(0, 0, width, height, 0x88000000);
-        g.fill(left, top, left + panelWidth, top + panelHeight, 0xFF080D13);
+        g.fill(0, 0, width, height, (STConfig.client(STConfig.DIM_ALPHA) << 24));
+        g.fill(left, top, left + panelWidth, top + panelHeight, ((STConfig.client(STConfig.BACKGROUND_ALPHA) << 24) | 0x080D13));
         g.renderOutline(left, top, panelWidth, panelHeight, 0xFF748391);
         renderTabs(g);
         rebuildRows();
-        int lineHeight = font.lineHeight + 1, max = Math.max(0, rows.size() * lineHeight - outputHeight());
-        if (followTail) scroll = max;
+        int lineHeight = font.lineHeight + STConfig.client(STConfig.LINE_GAP), max = Math.max(0, rows.size() * lineHeight - outputHeight());
+        if (followTail && STConfig.client(STConfig.FOLLOW_OUTPUT)) scroll = max;
         scroll = Math.max(0, Math.min(scroll, max));
         g.enableScissor(left + PAD, outputTop(), left + PAD + outputWidth(), outputTop() + outputHeight());
         int first = scroll / lineHeight;
@@ -208,13 +214,14 @@ public class TerminalScreen extends Screen {
         prompt = font.plainSubstrByWidth(prompt, panelWidth / 2);
         int promptW = font.width(prompt);
         input.setX(left + PAD + promptW); input.setY(inputY()); input.setWidth(Math.max(24, panelWidth - 2 * PAD - promptW));
+        input.setTextColor(0xFF000000 | STConfig.client(STConfig.INPUT_COLOR));
         input.setVisible(confirm == null); input.setEditable(!session().busy && confirm == null);
         if (confirm == null) g.drawString(font, prompt, left + PAD, inputY(), 0xFF88DDDD, false);
         else g.drawString(font, font.plainSubstrByWidth("Sync " + (confirm == SyncAction.TO_SERVER ? "to server" : "from server") + "? [Y/N]", panelWidth - 2 * PAD), left + PAD, inputY(), 0xFFFFDD77, false);
         int pct = WindowResourcePolicy.usagePercent(totalMemoryUnits(), ClientHardware.totalMemoryCapacityLines());
         String status = notice.isEmpty() ? "CPU " + sessions.size() + "/" + ClientHardware.cpuWindowLimit() + "  RAM " + pct + "%"
                 + (session().busy ? "  Working..." : "  Ctrl+T new | Ctrl+W close") : notice;
-        g.drawString(font, font.plainSubstrByWidth(status, panelWidth - 2 * PAD), left + PAD, top + panelHeight - font.lineHeight - 3, notice.isEmpty() ? 0xFF99AABB : 0xFFFF8888, false);
+        if (STConfig.client(STConfig.SHOW_STATUS) || !notice.isEmpty()) g.drawString(font, font.plainSubstrByWidth(status, panelWidth - 2 * PAD), left + PAD, top + panelHeight - font.lineHeight - 3, notice.isEmpty() ? (0xFF000000 | STConfig.client(STConfig.MUTED_COLOR)) : 0xFFFF8888, false);
         super.render(g, mouseX, mouseY, partialTick);
     }
     private void renderTabs(GuiGraphics g) {
@@ -229,7 +236,7 @@ public class TerminalScreen extends Screen {
             if (active) g.fill(x, top + 2, x + tabWidth - 2, top + 4, 0xFF70D9D1);
             String path = sessions.get(i).currentPath;
             String label = (i + 1) + ": " + (path == null || path.equals("/") ? "~" : path.substring(path.lastIndexOf('/') + 1));
-            g.drawString(font, font.plainSubstrByWidth(label, tabWidth - 20), x + 4, top + 8, active ? 0xFFFFFFFF : 0xFF99AABB, false);
+            g.drawString(font, font.plainSubstrByWidth(label, tabWidth - 20), x + 4, top + 8, active ? 0xFFFFFFFF : (0xFF000000 | STConfig.client(STConfig.HEADER_COLOR)), false);
             g.drawString(font, "x", x + tabWidth - 13, top + 8, 0xFFCC9999, false);
             tabs.add(new TabHit(i, x, tabWidth));
         }
@@ -257,7 +264,7 @@ public class TerminalScreen extends Screen {
     }
     private void setScrollFromMouse(double y) {
         rebuildRows(); followTail = false;
-        int max = Math.max(0, rows.size() * (font.lineHeight + 1) - outputHeight());
+        int max = Math.max(0, rows.size() * (font.lineHeight + STConfig.client(STConfig.LINE_GAP)) - outputHeight());
         scroll = (int)(Math.max(0, Math.min(1, (y - outputTop()) / outputHeight())) * max);
     }
     @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
@@ -270,7 +277,7 @@ public class TerminalScreen extends Screen {
     }
     @Override public boolean mouseScrolled(double x, double y, double sx, double sy) {
         if (x >= left && x <= left + panelWidth && y >= outputTop() && y < outputTop() + outputHeight()) {
-            followTail = false; scroll -= (int)(sy * 30); return true;
+            followTail = false; scroll -= (int)(sy * STConfig.client(STConfig.SCROLL_PIXELS)); return true;
         }
         return super.mouseScrolled(x, y, sx, sy);
     }
@@ -315,7 +322,8 @@ public class TerminalScreen extends Screen {
         String[] parts = command.trim().split("\\s+"); String cmd = parts[0].toLowerCase(Locale.ROOT);
         String[] args = Arrays.copyOfRange(parts, 1, parts.length);
         exec.addCommandToHistory(command);
-        while (exec.getCommandHistory().size() > 256) exec.getCommandHistory().remove(0);
+        int historyLimit = STConfig.client(STConfig.HISTORY_LIMIT);
+        while (historyLimit > 0 && exec.getCommandHistory().size() > historyLimit) exec.getCommandHistory().remove(0);
         target.commandHistory = exec.getCommandHistory(); historyIndex = target.commandHistory.size();
         if (cmd.equals("clear")) { clearSession(); return; }
         appendLine(target, "~/" + playerName + exec.getCurrentPath() + " $ " + command);

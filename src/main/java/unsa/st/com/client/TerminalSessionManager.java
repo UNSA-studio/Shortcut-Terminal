@@ -1,4 +1,5 @@
 package unsa.st.com.client;
+import unsa.st.com.config.STConfig;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -36,6 +37,7 @@ public final class TerminalSessionManager {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("terminal_sessions").resolve(name + "_sessions.json");
     }
     private static List<SessionData> load(String name) {
+        if (!STConfig.client(STConfig.RESTORE_SESSIONS)) return new ArrayList<>();
         Path file = file(name);
         if (!Files.isRegularFile(file)) return new ArrayList<>();
         try (Reader reader = Files.newBufferedReader(file)) {
@@ -61,6 +63,7 @@ public final class TerminalSessionManager {
     }
     public static void saveCurrentSessions(String name, List<SessionData> sessions) {
         playerSessions.put(name, sessions);
+        if (!STConfig.client(STConfig.SAVE_SESSIONS)) return;
         Path file = file(name), temp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             Files.createDirectories(file.getParent());

@@ -1,4 +1,5 @@
 package unsa.st.com.compute;
+import unsa.st.com.config.STConfig;
 
 import java.util.Locale;
 import java.util.Random;
@@ -20,7 +21,17 @@ public final class YieldTable {
     /** 目标等级的满级率。 */
     public static int fullYieldPercent(int targetLevel) {
         if (targetLevel < 1 || targetLevel > 9) return 0;
-        return FULL_YIELD_PCT[targetLevel];
+        return switch (targetLevel) {
+            case 2 -> STConfig.server(STConfig.YIELD_L2);
+            case 3 -> STConfig.server(STConfig.YIELD_L3);
+            case 4 -> STConfig.server(STConfig.YIELD_L4);
+            case 5 -> STConfig.server(STConfig.YIELD_L5);
+            case 6 -> STConfig.server(STConfig.YIELD_L6);
+            case 7 -> STConfig.server(STConfig.YIELD_L7);
+            case 8 -> STConfig.server(STConfig.YIELD_L8);
+            case 9 -> STConfig.server(STConfig.YIELD_L9);
+            default -> 100;
+        };
     }
 
     /** 单颗 CPU 质检：返回实际等级（≤ 目标）。 */
@@ -28,13 +39,13 @@ public final class YieldTable {
         int level = Math.max(1, Math.min(9, targetLevel));
         if (level == 1 || random.nextInt(100) < fullYieldPercent(level)) return level;
         // One quality assessment per die. Re-testing in a loop incorrectly cascaded an L9 down to L1.
-        return Math.max(1, level - (random.nextInt(10) < 7 ? 1 : 2));
+        return Math.max(1, level - ((STConfig.server(STConfig.ONE_LEVEL_DOWNGRADE_PERCENT) == 70 ? random.nextInt(10) < 7 : random.nextInt(100) < STConfig.server(STConfig.ONE_LEVEL_DOWNGRADE_PERCENT)) ? 1 : 2));
     }
 
     /** 一批的质检结果（长度 BATCH_SIZE 的等级数组）。 */
     public static int[] rollBatch(int targetLevel, Random random) {
-        int[] result = new int[BATCH_SIZE];
-        for (int i = 0; i < BATCH_SIZE; i++) result[i] = rollDie(targetLevel, random);
+        int[] result = new int[STConfig.server(STConfig.BATCH_SIZE)];
+        for (int i = 0; i < result.length; i++) result[i] = rollDie(targetLevel, random);
         return result;
     }
 

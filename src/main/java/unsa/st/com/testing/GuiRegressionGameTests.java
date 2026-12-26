@@ -122,4 +122,29 @@ public class GuiRegressionGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = "neoforge:empty", timeoutTicks = 20)
+    public static void configurationValuesDriveRuntime(GameTestHelper helper) {
+        var cooldown = unsa.st.com.config.STConfig.GATE_COOLDOWN_MS;
+        var ticks = unsa.st.com.config.STConfig.PROCESS_TICKS;
+        var count = unsa.st.com.config.STConfig.BATCH_SIZE;
+        var quota = unsa.st.com.config.STConfig.BARE_QUOTA_CHARS;
+        var yield = unsa.st.com.config.STConfig.YIELD_L9;
+        var scrollback = unsa.st.com.config.STConfig.BARE_SCROLLBACK;
+        int a = cooldown.get(), b = ticks.get(), c = count.get(), d = quota.get(), e = yield.get(), f = scrollback.get();
+        try {
+            cooldown.set(777); ticks.set(120); count.set(13); quota.set(8192); yield.set(0); scrollback.set(333);
+            helper.assertTrue(unsa.st.com.compute.ComputePolicy.gateCooldownMs() == 777L, "live cooldown config");
+            helper.assertTrue(unsa.st.com.block.LithographyMachineBlockEntity.processTicks() == 120, "live machine duration");
+            helper.assertTrue(unsa.st.com.compute.YieldTable.rollBatch(1, new java.util.Random(5)).length == 13, "live batch size");
+            helper.assertTrue(unsa.st.com.compute.HardwareSpec.storageQuotaChars(0) == 8192, "live quota");
+            helper.assertTrue(unsa.st.com.compute.YieldTable.fullYieldPercent(9) == 0, "live yield percentage");
+            helper.assertTrue(unsa.st.com.compute.HardwareSpec.scrollbackLimit(0) == 333, "live scrollback");
+            helper.assertTrue(unsa.st.com.compute.WindowResourcePolicy.underPressure(51, 100, 50), "custom pressure threshold");
+            helper.assertTrue(unsa.st.com.compute.WindowResourcePolicy.creationError(0, 1, 0, 100, 101, 80) != null, "custom window overhead");
+        } finally {
+            cooldown.set(a); ticks.set(b); count.set(c); quota.set(d); yield.set(e); scrollback.set(f);
+        }
+        helper.succeed();
+    }
 }

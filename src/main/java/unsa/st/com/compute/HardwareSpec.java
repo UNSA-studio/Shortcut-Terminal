@@ -1,4 +1,5 @@
 package unsa.st.com.compute;
+import unsa.st.com.config.STConfig;
 
 import net.minecraft.world.item.ItemStack;
 import unsa.st.com.item.TerminalPanelItem;
@@ -20,6 +21,7 @@ public final class HardwareSpec {
 
     /** 每个终端窗口的基础内存开销（KB）——即使不执行任何指令也常驻。 */
     public static final int WINDOW_OVERHEAD_KB = 10;
+    public static int windowOverhead() { return STConfig.server(STConfig.WINDOW_OVERHEAD); }
 
     // ==================== NBT 读写（与处理器同通道） ====================
 
@@ -91,18 +93,18 @@ public final class HardwareSpec {
 
     /** RAM 容量 → 终端历史缓冲行数（翻倍档位）。 */
     public static int scrollbackLimit(int ramMb) {
-        if (ramMb >= 262144) return 131072;
-        if (ramMb >= 65536) return 32768;
-        if (ramMb >= 16384) return 8192;
-        if (ramMb >= 4096) return 2048;
-        if (ramMb >= 1024) return 512;
-        return DEFAULT_SCROLLBACK;
+        if (ramMb >= 262144) return STConfig.server(STConfig.RAM256_SCROLLBACK);
+        if (ramMb >= 65536) return STConfig.server(STConfig.RAM64_SCROLLBACK);
+        if (ramMb >= 16384) return STConfig.server(STConfig.RAM16_SCROLLBACK);
+        if (ramMb >= 4096) return STConfig.server(STConfig.RAM4_SCROLLBACK);
+        if (ramMb >= 1024) return STConfig.server(STConfig.RAM1_SCROLLBACK);
+        return STConfig.server(STConfig.BARE_SCROLLBACK);
     }
 
     /** SSD 容量 → 存储配额字符数（终端文本场景按 1 GB ≈ 1024 字符缩放）。 */
     public static long storageQuotaChars(int ssdGb) {
-        if (ssdGb <= 0) return DEFAULT_QUOTA_CHARS;
-        return ssdGb * 1024L;
+        if (ssdGb <= 0) return STConfig.server(STConfig.BARE_QUOTA_CHARS);
+        return ssdGb * (long) STConfig.server(STConfig.CHARS_PER_SSD_GB);
     }
 
     /** RAM 总内存容量（行）——所有窗口输出行数之和的上限。 */
@@ -121,12 +123,12 @@ public final class HardwareSpec {
 
     /** 全部窗口是否已造成内存压力（总占用 ≥ 80% 容量）。 */
     public static boolean ramUnderPressure(int totalUsedLines, int capacityLines) {
-        return WindowResourcePolicy.underPressure(totalUsedLines, capacityLines);
+        return WindowResourcePolicy.underPressure(totalUsedLines, capacityLines, STConfig.server(STConfig.RAM_PRESSURE_PERCENT));
     }
 
     /** 当前窗口数占用的内存记账（KB）。 */
     public static int windowMemoryKb(int windows) {
-        return Math.max(0, windows) * WINDOW_OVERHEAD_KB;
+        return Math.max(0, windows) * windowOverhead();
     }
 
     // ==================== 显示格式化 ====================

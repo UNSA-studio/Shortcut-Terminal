@@ -1,4 +1,5 @@
 package unsa.st.com.block;
+import unsa.st.com.config.STConfig;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -22,6 +23,7 @@ import java.util.Random;
 /** A wafer + a permanent mask => ten graded processors. One coil powers two batches. */
 public class LithographyMachineBlockEntity extends BaseContainerBlockEntity {
     public static final int PROCESS_TICKS = 400, SIZE = 6, DATA_SIZE = 5;
+    public static int processTicks() { return STConfig.server(STConfig.PROCESS_TICKS); }
     private final NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private final Random random = new Random();
     private int targetLevel, progress, fuelBatches;
@@ -66,7 +68,7 @@ public class LithographyMachineBlockEntity extends BaseContainerBlockEntity {
             if (fuelBatches == 0) {
                 if (!items.get(2).is(ModItems.POWER_COIL.get())) return;
                 items.get(2).shrink(1);
-                fuelBatches = 2;
+                fuelBatches = STConfig.server(STConfig.COIL_BATCHES);
             }
             targetLevel = maskLevelFromItem(items.get(1));
             working = true;
@@ -75,7 +77,7 @@ public class LithographyMachineBlockEntity extends BaseContainerBlockEntity {
         }
         if (maskLevelFromItem(items.get(1)) != targetLevel) { working = false; progress = 0; setChanged(); return; }
         progress++;
-        if (progress >= PROCESS_TICKS && outputsEmpty()) {
+        if (progress >= processTicks() && outputsEmpty()) {
             var batch = ProcessorCapability.produceBatch(targetLevel, random);
             // The yield table has at most three distinct grades. No world-item spill or output loss.
             for (int i = 0; i < batch.size(); i++) items.set(3 + i, batch.get(i));
@@ -128,7 +130,7 @@ public class LithographyMachineBlockEntity extends BaseContainerBlockEntity {
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         net.minecraft.world.ContainerHelper.loadAllItems(tag, items, registries);
-        progress = Math.max(0, Math.min(PROCESS_TICKS, tag.getInt("Progress")));
+        progress = Math.max(0, Math.min(processTicks(), tag.getInt("Progress")));
         targetLevel = Math.max(0, Math.min(9, tag.getInt("TargetLevel")));
         fuelBatches = Math.max(0, Math.min(2, tag.getInt("FuelBatches")));
         working = tag.getBoolean("Working") && fuelBatches > 0;

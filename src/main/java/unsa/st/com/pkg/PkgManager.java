@@ -1,4 +1,5 @@
 package unsa.st.com.pkg;
+import unsa.st.com.config.STConfig;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -198,8 +199,8 @@ public class PkgManager {
                     ShortcutTerminal.LOGGER.info("Trying to fetch index from: {}", urlStr);
                     HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
                     conn.setRequestProperty("User-Agent", "ShortcutTerminal/1.0");
-                    conn.setConnectTimeout(8000);
-                    conn.setReadTimeout(15000);
+                    conn.setConnectTimeout(STConfig.common(STConfig.PKG_INDEX_CONNECT_MS));
+                    conn.setReadTimeout(STConfig.common(STConfig.PKG_INDEX_READ_MS));
                     if (conn.getResponseCode() != 200) {
                         errors.add(urlStr + " -> HTTP " + conn.getResponseCode());
                         continue;
@@ -536,8 +537,8 @@ public class PkgManager {
                 Path tmpDeb = Files.createTempFile("pkg_", ".deb");
                 HttpURLConnection conn = (HttpURLConnection) new URL(debUrl).openConnection();
                 conn.setRequestProperty("User-Agent", "ShortcutTerminal/1.0");
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(30000);
+                conn.setConnectTimeout(STConfig.common(STConfig.PKG_DOWNLOAD_CONNECT_MS));
+                conn.setReadTimeout(STConfig.common(STConfig.PKG_DOWNLOAD_READ_MS));
                 try (InputStream in = conn.getInputStream()) {
                     Files.copy(in, tmpDeb, StandardCopyOption.REPLACE_EXISTING);
                 }

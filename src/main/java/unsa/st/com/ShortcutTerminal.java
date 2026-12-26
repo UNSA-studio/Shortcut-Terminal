@@ -26,7 +26,8 @@ public class ShortcutTerminal {
     public static final String MODID = "shortcutterminal";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public ShortcutTerminal(IEventBus modEventBus) {
+    public ShortcutTerminal(IEventBus modEventBus, net.neoforged.fml.ModContainer container) {
+        unsa.st.com.config.STConfig.register(container);
         LOGGER.info("Shortcut Terminal Mod initializing...");
 
         ModItems.ITEMS.register(modEventBus);
@@ -42,7 +43,7 @@ public class ShortcutTerminal {
 
         // 客户端专属初始化必须放在 dist 检查里（专用服务器不得加载 net.minecraft.client.*）
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
-            unsa.st.com.event.ClientGuiHandler.register(modEventBus);
+            unsa.st.com.event.ClientGuiHandler.register(modEventBus, container);
             LOGGER.info("Shortcut Terminal: client dist detected, client-only systems enabled");
         } else {
             LOGGER.info("Shortcut Terminal: dedicated server dist, client-only systems skipped");

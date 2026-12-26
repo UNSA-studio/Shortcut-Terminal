@@ -1,4 +1,5 @@
 package unsa.st.com.winget;
+import unsa.st.com.config.STConfig;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -712,8 +713,8 @@ public class WingetManager {
     private static byte[] httpGetBytes(String urlStr) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
         conn.setRequestProperty("User-Agent", USER_AGENT);
-        conn.setConnectTimeout(8000);
-        conn.setReadTimeout(20000);
+        conn.setConnectTimeout(STConfig.common(STConfig.WINGET_CONNECT_MS));
+        conn.setReadTimeout(STConfig.common(STConfig.WINGET_READ_MS));
         int code = conn.getResponseCode();
         if (code != 200) throw new IOException("HTTP " + code + " from " + urlStr);
         try (InputStream in = conn.getInputStream()) {

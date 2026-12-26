@@ -1,4 +1,5 @@
 package unsa.st.com.client;
+import unsa.st.com.config.STConfig;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
@@ -98,7 +99,7 @@ public final class ClientHardware {
 
     /** 全部窗口总占用是否已用满 80% RAM 总容量。 */
     public static boolean ramUnderPressure() {
-        return WindowResourcePolicy.underPressure(unsa.st.com.gui.TerminalScreen.totalMemoryUnits(), totalMemoryCapacityLines());
+        return WindowResourcePolicy.underPressure(unsa.st.com.gui.TerminalScreen.totalMemoryUnits(), totalMemoryCapacityLines(), STConfig.server(STConfig.RAM_PRESSURE_PERCENT));
     }
 
     /** 客户端 df 报告。 */

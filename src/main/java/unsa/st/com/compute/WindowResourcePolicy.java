@@ -7,11 +7,17 @@ public final class WindowResourcePolicy {
     public static final String CPU_ERROR = "STOS:There are no available CPU resources to calculate a new page";
     public static final String RAM_ERROR = "STOS:Insufficient RAM capacity to create a new window";
     public static boolean underPressure(long totalUnits, long capacity) {
-        return capacity > 0 && totalUnits * 100L > capacity * 80L;
+        return underPressure(totalUnits, capacity, 80);
+    }
+    public static boolean underPressure(long totalUnits, long capacity, int percent) {
+        return capacity > 0 && totalUnits * 100L > capacity * percent;
     }
     public static String creationError(int count, int cpuThreads, long totalUnits, long capacity) {
+        return creationError(count, cpuThreads, totalUnits, capacity, WINDOW_OVERHEAD_UNITS, 80);
+    }
+    public static String creationError(int count, int cpuThreads, long totalUnits, long capacity, int overhead, int pressure) {
         if (count >= Math.max(1, cpuThreads)) return CPU_ERROR;
-        if (underPressure(totalUnits, capacity) || totalUnits + WINDOW_OVERHEAD_UNITS > capacity) return RAM_ERROR;
+        if (underPressure(totalUnits, capacity, pressure) || totalUnits + overhead > capacity) return RAM_ERROR;
         return null;
     }
     public static int usagePercent(long units, long capacity) {

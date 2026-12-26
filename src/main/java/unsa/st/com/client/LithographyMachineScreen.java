@@ -24,7 +24,7 @@ public class LithographyMachineScreen extends MachineScreen<LithographyMachineMe
                 : menu.outputBlocked() ? "collect" : "idle";
         text(g, Component.translatable("gui.shortcutterminal.litho." + status), leftPos + 10, topPos + 64, imageWidth - 20,
                 menu.isFormed() ? 0xFF9EDDDD : 0xFFFFCC77);
-        int percent = Math.min(100, menu.getProgress() * 100 / LithographyMachineBlockEntity.PROCESS_TICKS);
+        int percent = Math.min(100, menu.getProgress() * 100 / LithographyMachineBlockEntity.processTicks());
         g.fill(leftPos + 12, topPos + 79, leftPos + imageWidth - 12, topPos + 87, 0xFF111923);
         g.fill(leftPos + 12, topPos + 79, leftPos + 12 + (imageWidth - 24) * percent / 100, topPos + 87, 0xFF4EB8BA);
         text(g, Component.translatable("gui.shortcutterminal.litho.progress", percent, menu.getTargetLevel(), menu.getFuelBatches()),
