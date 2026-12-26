@@ -9,13 +9,13 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
 [1m*** Started working on [4mdownloadJson[0m[0m
  [1m[92m✓[0m Completed [4mdownloadJson[0m in 0.02s
 [1m*** Started working on [4mdownloadServer[0m[0m
-[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mdownloadClientMappings[0m[0m
+[1m*** Started working on [4mdownloadClient[0m[0m
 [1m*** Started working on [4mlistLibraries[0m[0m
  [1m[92m♻[0m Used cache of [4mlistLibraries[0m in 0.00s
- [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.03s
+ [1m[92m✓[0m Completed [4mdownloadClient[0m in 0.04s
+ [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.04s
  [1m[92m✓[0m Completed [4mdownloadServer[0m in 0.04s
- [1m[92m✓[0m Completed [4mdownloadClientMappings[0m in 0.03s
 [1m*** Started working on [4mmergeMappings[0m[0m
  [1m[92m♻[0m Used cache of [4mmergeMappings[0m in 0.00s
 [1m*** Started working on [4mstripClient[0m[0m
@@ -46,31 +46,32 @@ Loaded 111 artifacts from /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/
  [1m[92m♻[0m Used cache of [4mcompiledWithNeoForge[0m in 0.00s
 [1m*** Started working on [4msourcesAndCompiledWithNeoForge[0m[0m
  [1m[92m♻[0m Used cache of [4msourcesAndCompiledWithNeoForge[0m in 0.00s
-Total runtime: 1.65s
+Total runtime: 1.25s
 
 
 > Task :compileJava
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:12: error: cannot find symbol
-import net.minecraft.client.renderer.OverlayTexture;
-                                    ^
-  symbol:   class OverlayTexture
-  location: package net.minecraft.client.renderer
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:142: error: cannot find symbol
-                            .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
-                                                    ^
-  symbol:   variable OverlayTexture
-  location: class AssemblyBenchRenderer
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:174: error: DynamicTex is not abstract and does not override abstract method load(ResourceManager) in AbstractTexture
-    private static final class DynamicTex extends AbstractTexture {
-                         ^
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/event/ClientGuiHandler.java:12: error: reference to registerExtensionPoint is ambiguous
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                 ^
+  both method <T#1>registerExtensionPoint(Class<T#1>,T#1) in ModContainer and method <T#2>registerExtensionPoint(Class<T#2>,Supplier<T#2>) in ModContainer match
+  where T#1,T#2 are type-variables:
+    T#1 extends IExtensionPoint declared in method <T#1>registerExtensionPoint(Class<T#1>,T#1)
+    T#2 extends IExtensionPoint declared in method <T#2>registerExtensionPoint(Class<T#2>,Supplier<T#2>)
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/event/ClientGuiHandler.java:12: error: incompatible types: cannot infer type-variable(s) T
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                                        ^
+    (argument mismatch; bad return type in lambda expression
+      Screen is not a functional interface)
+  where T is a type-variable:
+    T extends IExtensionPoint declared in method <T>registerExtensionPoint(Class<T>,T)
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 Note: /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/remote/RemoteControlManager.java uses unchecked or unsafe operations.
 Note: Recompile with -Xlint:unchecked for details.
-3 errors
+2 errors
 
 > Task :compileJava FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798209583055.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798281097685.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/Shortcut-Terminal/Shortcut-Terminal/build/reports/problems/problems-report.html
 
@@ -79,24 +80,25 @@ FAILURE: Build failed with an exception.
 * What went wrong:
 Execution failed for task ':compileJava'.
 > Compilation failed; see the compiler output below.
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/event/ClientGuiHandler.java:12: error: reference to registerExtensionPoint is ambiguous
+          container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                   ^
+    both method <T#1>registerExtensionPoint(Class<T#1>,T#1) in ModContainer and method <T#2>registerExtensionPoint(Class<T#2>,Supplier<T#2>) in ModContainer match
+    where T#1,T#2 are type-variables:
+      T#1 extends IExtensionPoint declared in method <T#1>registerExtensionPoint(Class<T#1>,T#1)
+      T#2 extends IExtensionPoint declared in method <T#2>registerExtensionPoint(Class<T#2>,Supplier<T#2>)
   Note: Recompile with -Xlint:deprecation for details.
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:174: error: DynamicTex is not abstract and does not override abstract method load(ResourceManager) in AbstractTexture
-      private static final class DynamicTex extends AbstractTexture {
-                           ^
+  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/event/ClientGuiHandler.java:12: error: incompatible types: cannot infer type-variable(s) T
+          container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                                          ^
+      (argument mismatch; bad return type in lambda expression
+        Screen is not a functional interface)
+    where T is a type-variable:
+      T extends IExtensionPoint declared in method <T>registerExtensionPoint(Class<T>,T)
   Note: /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/remote/RemoteControlManager.java uses unchecked or unsafe operations.
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:12: error: cannot find symbol
-  import net.minecraft.client.renderer.OverlayTexture;
-                                      ^
-    symbol:   class OverlayTexture
-    location: package net.minecraft.client.renderer
-  /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:142: error: cannot find symbol
-                              .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
-                                                      ^
-    symbol:   variable OverlayTexture
-    location: class AssemblyBenchRenderer
   Note: Recompile with -Xlint:unchecked for details.
   Note: Some input files use or override a deprecated API.
-  3 errors
+  2 errors
 
 * Try:
 > Check your code and dependencies to fix the compilation error(s)
@@ -138,24 +140,25 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':compile
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler output below.
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/event/ClientGuiHandler.java:12: error: reference to registerExtensionPoint is ambiguous
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                 ^
+  both method <T#1>registerExtensionPoint(Class<T#1>,T#1) in ModContainer and method <T#2>registerExtensionPoint(Class<T#2>,Supplier<T#2>) in ModContainer match
+  where T#1,T#2 are type-variables:
+    T#1 extends IExtensionPoint declared in method <T#1>registerExtensionPoint(Class<T#1>,T#1)
+    T#2 extends IExtensionPoint declared in method <T#2>registerExtensionPoint(Class<T#2>,Supplier<T#2>)
 Note: Recompile with -Xlint:deprecation for details.
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:174: error: DynamicTex is not abstract and does not override abstract method load(ResourceManager) in AbstractTexture
-    private static final class DynamicTex extends AbstractTexture {
-                         ^
+/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/event/ClientGuiHandler.java:12: error: incompatible types: cannot infer type-variable(s) T
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                                        ^
+    (argument mismatch; bad return type in lambda expression
+      Screen is not a functional interface)
+  where T is a type-variable:
+    T extends IExtensionPoint declared in method <T>registerExtensionPoint(Class<T>,T)
 Note: /home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/remote/RemoteControlManager.java uses unchecked or unsafe operations.
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:12: error: cannot find symbol
-import net.minecraft.client.renderer.OverlayTexture;
-                                    ^
-  symbol:   class OverlayTexture
-  location: package net.minecraft.client.renderer
-/home/runner/work/Shortcut-Terminal/Shortcut-Terminal/src/main/java/unsa/st/com/client/AssemblyBenchRenderer.java:142: error: cannot find symbol
-                            .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY)
-                                                    ^
-  symbol:   variable OverlayTexture
-  location: class AssemblyBenchRenderer
 Note: Recompile with -Xlint:unchecked for details.
 Note: Some input files use or override a deprecated API.
-3 errors
+2 errors
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:89)
 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:50)
 	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
@@ -279,6 +282,6 @@ Note: Some input files use or override a deprecated API.
 	... 30 more
 
 
-BUILD FAILED in 21s
+BUILD FAILED in 15s
 2 actionable tasks: 2 executed
 ```
