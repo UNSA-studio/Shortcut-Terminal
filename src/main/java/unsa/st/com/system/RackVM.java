@@ -13,6 +13,8 @@ public final class RackVM {
     private int tier() { return ram < 1 ? 0 : 32 - Integer.numberOfLeadingZeros(ram); }
     public int ops() { return 2 + gpu * 4 + tier(); }
     public int cache() { return 8 + ram * 2 + gpu * 16; }
+    int cursor() { return cursor; }
+    void restoreCursor(int saved) { cursor = Math.floorMod(saved, SLOTS); }
     public int count() { int n = 0; for (Job j : jobs) if (j != null) n++; return n; }
     public void submit(int slot, String text, long now) {
         if (slot < 0 || slot >= SLOTS || text.length() > MAX_SOURCE) throw new IllegalArgumentException("size");
@@ -42,7 +44,7 @@ public final class RackVM {
         long[] memory = new long[0];
         Job(String text) {
             source = text.strip();
-            String[] lines = source.split("[;\\r\\n]+");
+            String[] lines = Arrays.stream(source.split("[;\\r\\n]+")).map(String::strip).filter(s -> !s.isEmpty()).toArray(String[]::new);
             if (lines.length < 2 || lines.length > 65) throw new IllegalArgumentException("lines");
             String[] header = lines[0].strip().split("\\s+");
             if (header.length != 2 || !header[0].equals("every")) throw new IllegalArgumentException("every");
@@ -67,6 +69,12 @@ public final class RackVM {
             int i = Integer.parseInt(v);
             if (i < min || i > max) throw new IllegalArgumentException("range");
             return i;
+        }
+        /** A corrupt checkpoint must not run or replay previously completed instructions. */
+        boolean restoreCheckpoint(int saved) {
+            if (saved >= 0 && saved <= code.length) { pc = saved; return true; }
+            pc = code.length; paused = true; last = "CHECKPOINT";
+            return false;
         }
         public void resume(long now) { next = now; paused = false; errors = 0; }
         public void restart(long now) { pc = 0; value = 0; memory = new long[0]; resume(now); }

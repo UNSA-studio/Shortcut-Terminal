@@ -17,9 +17,11 @@ public final class DesktopScreen extends Screen {
     private int app, start, left, top, w, h, rows;
     private String path="/", file, notice="";
     private List<String> files=List.of();
-    private EditBox name, text;
+    private EditBox name;
+    private MultiLineEditBox text;
     private boolean dirty;
     public DesktopScreen(ItemStack panel) { super(Component.literal("STSystem")); this.panel=panel.copy(); }
+    public ItemStack hardwarePanel() { return panel; }
     private String owner() { return minecraft.player.getUUID().toString(); }
     private Component tr(String key) { return Component.translatable("stsystem."+key); }
     private void button(String label,int x,int y,int size,Runnable action) {
@@ -54,11 +56,11 @@ public final class DesktopScreen extends Screen {
             button(tr("mkdir").getString(),left+w-68,top+h-29,60,()->create(true));
         } else {
             String source=ClientVirtualFileSystem.readFile(owner(),path,file);
-            boolean readOnly=source==null || source.length()>1024 || source.contains("\n") || source.contains("\r") || source.contains("§");
+            boolean readOnly=source==null || source.length()>1024 || source.contains("§");
             if (!readOnly) {
                 String content=dirty && text!=null ? text.getValue() : source;
-                text=addRenderableWidget(new EditBox(font,left+12,top+57,w-24,20,tr("script")));
-                text.setMaxLength(1024); text.setValue(content); text.setResponder(s->dirty=true);
+                text=addRenderableWidget(new MultiLineEditBox(font,left+12,top+49,w-24,Math.max(30,h-91),tr("script"),tr("script")));
+                text.setCharacterLimit(1024); text.setValue(content); text.setValueListener(s->dirty=!s.equals(source));
                 button(tr("save").getString(),left+w-80,top+h-29,70,()->{
                     if (ClientVirtualFileSystem.writeFile(owner(),path,file,text.getValue())) { dirty=false; notice=tr("saved").getString(); }
                     else notice=tr("full").getString();
@@ -107,6 +109,7 @@ public final class DesktopScreen extends Screen {
                 g.drawString(font,font.plainSubstrByWidth(path+"  "+file,w-25),left+12,top+32,0xFFABDADD,false);
                 if (text==null) {
                     String value=ClientVirtualFileSystem.readFile(owner(),path,file);
+                    g.drawString(font,tr("readonly"),left+12,top+h-42,0xFFFFDA9A,false);
                     g.enableScissor(left+10,top+50,left+w-10,top+h-35);
                     if (value!=null) g.drawWordWrap(font,Component.literal(value.substring(0,Math.min(1200,value.length()))),left+12,top+50,w-28,0xFFE3F3FF);
                     g.disableScissor();

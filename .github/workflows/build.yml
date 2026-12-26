@@ -26,6 +26,10 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Audit STSystem assets
+        run: python3 tools/check_stsystem_assets.py
+      - name: Test standalone rack VM
+        run: python3 tools/test_rack_vm.py
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -42,10 +46,11 @@ jobs:
       - name: Server GUI logic regression tests
         timeout-minutes: 10
         run: |
+          set -o pipefail
           mkdir -p run/gametest
           echo 'eula=true' > run/gametest/eula.txt
           ./gradlew runGameTestServer --no-daemon --stacktrace 2>&1 | tee -a build-output.log
-          grep -F 'All 8 required tests passed' build-output.log
+          grep -F 'All 11 required tests passed' build-output.log
           if grep -F 'Parsing error loading recipe shortcutterminal:' build-output.log; then exit 1; fi
       - name: Upload regression reports
         if: always()
@@ -87,7 +92,7 @@ jobs:
           rm -f dist/*.jar
           cp build/libs/*.jar dist/
           cp ARG/build/libs/*.jar dist/ || true
-          grep -E 'Shortcut Terminal|Enabled Gametest|GAME TEST|All 8 required tests passed|ERROR' build-output.log > dist/GUI_REGRESSION_REPORT.txt
+          grep -E 'Shortcut Terminal|Enabled Gametest|GAME TEST|All 11 required tests passed|ERROR' build-output.log > dist/GUI_REGRESSION_REPORT.txt
           ls -la dist/
           git add -A dist
           git commit -m "ci: publish build jar to dist [skip ci]" || echo "nothing to commit"

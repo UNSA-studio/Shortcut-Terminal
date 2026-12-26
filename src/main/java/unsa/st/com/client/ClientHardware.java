@@ -23,6 +23,7 @@ public final class ClientHardware {
     private static int panelStat(ToIntFunction<ItemStack> fn, int def) {
         var mc = Minecraft.getInstance();
         if (mc.player == null) return def;
+        if (mc.screen instanceof DesktopScreen desktop) return fn.applyAsInt(desktop.hardwarePanel());
         var screen = unsa.st.com.gui.TerminalScreen.getInstance();
         if (screen != null && !screen.hardwarePanel().isEmpty()) return fn.applyAsInt(screen.hardwarePanel());
 

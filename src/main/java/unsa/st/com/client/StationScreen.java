@@ -14,16 +14,16 @@ import static unsa.st.com.system.STSystem.*;
 public final class StationScreen extends MachineScreen<StationMenu> {
     private int slot, poll, confirm;
     private String stats = "", state = "";
-    private boolean invalid;
+    private boolean invalid, updatingProgram;
     private EditBox program;
     private final String[] drafts = new String[RackVM.SLOTS];
     public StationScreen(StationMenu menu, Inventory inv, Component title) { super(menu,inv,title,240,222,128); }
     @Override protected void init() {
         super.init();
         if (menu.kind != SERVER) return;
-        if (program != null) drafts[slot] = program.getValue();
         program = addRenderableWidget(new EditBox(font,leftPos+10,topPos+65,220,17,Component.translatable("stsystem.script")));
         program.setMaxLength(RackVM.MAX_SOURCE);
+        program.setResponder(value -> { if (!updatingProgram) drafts[slot] = value; });
         program.setHint(Component.literal("every 5; add 1; echo $"));
         button("<",10,44,18,() -> select(-1)); button(">",53,44,18,() -> select(1));
         button("stsystem.run",74,44,48,() -> send(DEPLOY));
@@ -31,7 +31,7 @@ public final class StationScreen extends MachineScreen<StationMenu> {
         button("stsystem.go",162,44,34,() -> send(RESUME));
         button("stsystem.reset",199,44,31,() -> send(RESET));
         button("stsystem.delete",10,113,50,() -> { if (confirm>0) { send(DELETE); confirm=0; } else confirm=60; });
-        button("stsystem.reload",62,113,50,() -> { drafts[slot]=null; send(LOAD); });
+        button("stsystem.reload",62,113,50,() -> { drafts[slot]=null; showProgram(""); send(LOAD); });
         button("stsystem.import",114,113,116,this::importScript);
         select(0);
     }
@@ -45,10 +45,13 @@ public final class StationScreen extends MachineScreen<StationMenu> {
         var label = key.startsWith("stsystem") ? Component.translatable(key) : Component.literal(key);
         addRenderableWidget(Button.builder(label, b -> action.run()).bounds(leftPos+x,topPos+y,w,16).build());
     }
+    private void showProgram(String value) {
+        updatingProgram=true;
+        try { program.setValue(value); } finally { updatingProgram=false; }
+    }
     private void select(int delta) {
-        if (delta != 0) drafts[slot] = program.getValue();
         slot = Math.floorMod(slot+delta,RackVM.SLOTS); confirm=0; invalid=false; state="";
-        program.setValue(drafts[slot] == null ? "" : drafts[slot]); send(LOAD);
+        showProgram(drafts[slot] == null ? "" : drafts[slot]); send(LOAD);
     }
     private void send(int action) {
         if (action != STATUS) invalid=false;
@@ -59,8 +62,8 @@ public final class StationScreen extends MachineScreen<StationMenu> {
         String[] lines = p.text().split("\n",3); if (lines.length!=3) return;
         s.stats=lines[0]; s.state=lines[1];
         if (p.action()==INVALID) s.invalid=true;
-        if (p.action()==DELETE) { s.drafts[s.slot]=null; s.program.setValue(""); }
-        if (p.action()==LOAD && s.drafts[s.slot]==null && !s.program.isFocused()) s.program.setValue(lines[2].replaceAll("[\\r\\n]+", ";"));
+        if (p.action()==DELETE) { s.drafts[s.slot]=null; s.showProgram(""); }
+        if (p.action()==LOAD && s.drafts[s.slot]==null) s.showProgram(lines[2].replaceAll("[\\r\\n]+", ";"));
     }
     @Override public void containerTick() {
         super.containerTick();

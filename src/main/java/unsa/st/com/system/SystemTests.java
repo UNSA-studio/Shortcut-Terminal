@@ -75,4 +75,59 @@ public class SystemTests {
         data.remove(st); h.assertTrue(data.refresh(st)==null,"Detached job survived removal");
         h.succeed();
     }
+    @GameTest(template="empty")
+    public static void rackWaitAndCheckpointValidation(GameTestHelper h) {
+        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS);
+        var data=new ServerJobs(); RackVM vm=data.find(st,true);
+        vm.submit(0,"every 1; add 1; wait 2; add 10; echo $",0);
+        vm.step(0);
+        var regs=h.getLevel().registryAccess(); var saved=data.save(new CompoundTag(),regs);
+        RackVM copy=ServerJobs.load(saved,regs).refresh(st);
+        h.assertTrue(copy.jobs[0].pc==2 && copy.jobs[0].next==40 && copy.jobs[0].value==1,"Wait checkpoint lost");
+        copy.step(39); h.assertTrue(copy.jobs[0].value==1,"Wait was skipped after reload");
+        copy.step(40);
+        h.assertTrue(copy.jobs[0].value==11 && copy.jobs[0].cycles==1,"Reload replayed completed side effects");
+        var checkpoint=saved.getList("Servers",10).getCompound(0).getCompound("Job0");
+        for (int pc : new int[]{-1,64,Integer.MAX_VALUE}) {
+            checkpoint.putInt("PC",pc);
+            RackVM corrupt=ServerJobs.load(saved,regs).refresh(st);
+            var job=corrupt.jobs[0]; long value=job.value;
+            h.assertTrue(job.paused && job.last.equals("CHECKPOINT"),"Corrupt checkpoint was not quarantined");
+            corrupt.step(1000); h.assertTrue(job.value==value,"Corrupt task ran automatically");
+            job.resume(1000); corrupt.step(1000);
+            h.assertTrue(job.value==value && job.cycles==1,"Corrupt checkpoint replayed side effects");
+        }
+        h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void rackRoundRobinSurvivesReload(GameTestHelper h) {
+        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS);
+        var data=new ServerJobs(); RackVM vm=data.find(st,true);
+        for (int i=0;i<RackVM.SLOTS;i++) vm.submit(i,"every 1; add 1; echo $",0);
+        vm.step(0);
+        var regs=h.getLevel().registryAccess();
+        var loaded=ServerJobs.load(data.save(new CompoundTag(),regs),regs);
+        RackVM copy=loaded.refresh(st);
+        h.assertTrue(copy.cursor()==vm.cursor() && copy.cursor()==1,"Scheduler cursor was not saved");
+        for (long now=5;now<80;now+=5) copy.step(now);
+        for (var job:copy.jobs) h.assertTrue(job.cycles==1,"Restart starved a task");
+        RackVM fast=new RackVM(); fast.gpu=4; fast.ram=1024;
+        for (int i=0;i<RackVM.SLOTS;i++) fast.submit(i,"every 1; add 1; echo $",0);
+        for (long now=0;now<80;now+=5) fast.step(now);
+        for (var job:fast.jobs) h.assertTrue(job.cycles>copy.jobs[0].cycles,"GPU/RAM did not accelerate work");
+        h.assertTrue(fast.cache()==2120 && fast.lanes()==16,"Hardware caps changed");
+        h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void rackReplacementIdentity(GameTestHelper h) {
+        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS);
+        var data=new ServerJobs(); data.find(st,true).submit(0,"every 1; add 1",0);
+        var replacement=new Station(st.getBlockPos(),st.getBlockState());
+        RackVM newer=data.find(replacement,true); newer.submit(0,"every 1; add 2",0);
+        data.remove(st);
+        h.assertTrue(data.refresh(replacement)==newer,"Stale machine removed replacement tasks");
+        data.remove(replacement);
+        h.assertTrue(data.refresh(replacement)==null,"Current machine tasks were not removed");
+        h.succeed();
+    }
 }
