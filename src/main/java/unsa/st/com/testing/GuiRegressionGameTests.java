@@ -123,7 +123,7 @@ public class GuiRegressionGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "neoforge:empty", timeoutTicks = 20)
+    @GameTest(template = "empty", timeoutTicks = 20)
     public static void configurationValuesDriveRuntime(GameTestHelper helper) {
         var cooldown = unsa.st.com.config.STConfig.GATE_COOLDOWN_MS;
         var ticks = unsa.st.com.config.STConfig.PROCESS_TICKS;
