@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CHC",
+    "ABA",
+    "MIM"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "B": {
+      "item": "shortcutterminal:terminal_motherboard"
+    },
+    "C": {
+      "item": "shortcutterminal:advanced_circuit"
+    },
+    "H": {
+      "item": "minecraft:heavy_weighted_pressure_plate"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "M": {
+      "item": "shortcutterminal:machine_casing"
+    }
+  },
+  "result": {
+    "id": "shortcutterminal:data_flasher",
+    "count": 1
+  }
+}

@@ -20,6 +20,7 @@ public class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.shortcutterminal"))
                     .icon(() -> new ItemStack(ModItems.TERMINAL_PANEL.get()))
                     .displayItems((params, output) -> {
+                        unsa.st.com.system.STSystem.tab(output);
                         // Tier 0: raw materials
                         output.accept(ModBlocks.SILICON_ORE_ITEM.get());
                         output.accept(ModBlocks.DEEPSLATE_SILICON_ORE_ITEM.get());

@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "RBR",
+    "MSM"
+  ],
+  "key": {
+    "B": {
+      "item": "shortcutterminal:terminal_motherboard"
+    },
+    "C": {
+      "item": "shortcutterminal:advanced_circuit"
+    },
+    "G": {
+      "item": "shortcutterminal:gpu"
+    },
+    "M": {
+      "item": "shortcutterminal:machine_casing"
+    },
+    "R": {
+      "item": "shortcutterminal:ram_4gb"
+    },
+    "S": {
+      "item": "shortcutterminal:ssd_64gb"
+    }
+  },
+  "result": {
+    "id": "shortcutterminal:server",
+    "count": 1
+  }
+}

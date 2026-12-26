@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CDC",
+    "RBR",
+    "MSM"
+  ],
+  "key": {
+    "B": {
+      "item": "shortcutterminal:terminal_motherboard"
+    },
+    "C": {
+      "item": "shortcutterminal:advanced_circuit"
+    },
+    "D": {
+      "item": "shortcutterminal:display_screen"
+    },
+    "M": {
+      "item": "shortcutterminal:machine_casing"
+    },
+    "R": {
+      "item": "shortcutterminal:ram_4gb"
+    },
+    "S": {
+      "item": "shortcutterminal:ssd_64gb"
+    }
+  },
+  "result": {
+    "id": "shortcutterminal:system_compiler",
+    "count": 1
+  }
+}

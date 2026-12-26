@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "shortcutterminal:block/system_compiler_side",
+    "east": "shortcutterminal:block/system_compiler_side",
+    "west": "shortcutterminal:block/system_compiler_side",
+    "down": "shortcutterminal:block/system_compiler_side",
+    "up": "shortcutterminal:block/system_compiler_top",
+    "north": "shortcutterminal:block/system_compiler_front",
+    "south": "shortcutterminal:block/system_compiler_front"
+  }
+}

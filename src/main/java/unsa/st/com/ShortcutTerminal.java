@@ -31,6 +31,7 @@ public class ShortcutTerminal {
         LOGGER.info("Shortcut Terminal Mod initializing...");
 
         ModItems.ITEMS.register(modEventBus);
+        unsa.st.com.system.STSystem.register(modEventBus);
         ModBlocks.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModCreativeTabs.register(modEventBus);

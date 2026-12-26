@@ -45,7 +45,7 @@ jobs:
           mkdir -p run/gametest
           echo 'eula=true' > run/gametest/eula.txt
           ./gradlew runGameTestServer --no-daemon --stacktrace 2>&1 | tee -a build-output.log
-          grep -F 'All 5 required tests passed' build-output.log
+          grep -F 'All 8 required tests passed' build-output.log
           if grep -F 'Parsing error loading recipe shortcutterminal:' build-output.log; then exit 1; fi
       - name: Upload regression reports
         if: always()
@@ -87,7 +87,7 @@ jobs:
           rm -f dist/*.jar
           cp build/libs/*.jar dist/
           cp ARG/build/libs/*.jar dist/ || true
-          grep -E 'Shortcut Terminal|Enabled Gametest|GAME TEST|All 5 required tests passed|ERROR' build-output.log > dist/GUI_REGRESSION_REPORT.txt
+          grep -E 'Shortcut Terminal|Enabled Gametest|GAME TEST|All 8 required tests passed|ERROR' build-output.log > dist/GUI_REGRESSION_REPORT.txt
           ls -la dist/
           git add -A dist
           git commit -m "ci: publish build jar to dist [skip ci]" || echo "nothing to commit"

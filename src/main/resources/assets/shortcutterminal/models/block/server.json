@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "shortcutterminal:block/server_side",
+    "east": "shortcutterminal:block/server_side",
+    "west": "shortcutterminal:block/server_side",
+    "down": "shortcutterminal:block/server_side",
+    "up": "shortcutterminal:block/server_top",
+    "north": "shortcutterminal:block/server_front",
+    "south": "shortcutterminal:block/server_front"
+  }
+}

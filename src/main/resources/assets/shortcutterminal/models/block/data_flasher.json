@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "shortcutterminal:block/data_flasher_side",
+    "east": "shortcutterminal:block/data_flasher_side",
+    "west": "shortcutterminal:block/data_flasher_side",
+    "down": "shortcutterminal:block/data_flasher_side",
+    "up": "shortcutterminal:block/data_flasher_top",
+    "north": "shortcutterminal:block/data_flasher_front",
+    "south": "shortcutterminal:block/data_flasher_front"
+  }
+}

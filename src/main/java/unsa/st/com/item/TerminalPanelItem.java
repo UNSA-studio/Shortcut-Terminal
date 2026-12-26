@@ -92,6 +92,7 @@ public class TerminalPanelItem extends Item {
         tooltip.add(Component.literal(ssdGb > 0 ? "SSD: " + HardwareSpec.formatSsd(ssdGb)
                 + " (" + HardwareSpec.formatChars(HardwareSpec.storageQuotaChars(ssdGb)) + " storage)"
                 : "No SSD module - right-click with an SSD module to install"));
+        if (unsa.st.com.system.STSystem.flashed(stack)) tooltip.add(Component.translatable(unsa.st.com.system.STSystem.boots(stack) ? "stsystem.installed" : "stsystem.low"));
         super.appendHoverText(stack, context, tooltip, flag);
     }
 

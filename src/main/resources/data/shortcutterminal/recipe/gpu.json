@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IFI",
+    "CWC",
+    "IAI"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "shortcutterminal:advanced_circuit"
+    },
+    "F": {
+      "item": "minecraft:blaze_rod"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "shortcutterminal:logic_wafer"
+    }
+  },
+  "result": {
+    "id": "shortcutterminal:gpu",
+    "count": 1
+  }
+}

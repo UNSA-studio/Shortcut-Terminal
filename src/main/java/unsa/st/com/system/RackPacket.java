@@ -1,0 +1,49 @@
+package unsa.st.com.system;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.*;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+/** Only accepts instructions for the sender's currently open, authorized rack. */
+public record RackPacket(int menu, int slot, int action, String text) implements CustomPacketPayload {
+    private static final Type<RackPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(STSystem.ID, "rack_job"));
+    private static final StreamCodec<FriendlyByteBuf,RackPacket> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, RackPacket::menu, ByteBufCodecs.VAR_INT, RackPacket::slot,
+            ByteBufCodecs.VAR_INT, RackPacket::action, ByteBufCodecs.stringUtf8(4096), RackPacket::text, RackPacket::new);
+    public static final int STATUS=0, LOAD=1, DEPLOY=2, PAUSE=3, RESUME=4, RESET=5, DELETE=6, INVALID=7;
+    @Override public Type<RackPacket> type() { return TYPE; }
+    static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playBidirectional(TYPE, CODEC, RackPacket::handle);
+    }
+    private void handle(IPayloadContext ctx) {
+        if (ctx.flow().isClientbound()) { unsa.st.com.client.StationScreen.update(this); return; }
+        if (!(ctx.player() instanceof ServerPlayer p) || !(p.containerMenu instanceof StationMenu m)
+                || m.kind != STSystem.SERVER || m.containerId != menu || !m.stillValid(p) || slot < 0 || slot >= RackVM.SLOTS
+                || action < STATUS || action > DELETE || text.length() > RackVM.MAX_SOURCE) return;
+        var data = ServerJobs.get(p.serverLevel());
+        var vm = data.find(m.station, action == DEPLOY);
+        if (vm == null) { vm = new RackVM(); vm.gpu = m.station.gpu(); vm.ram = m.station.ram(); }
+        long now = p.serverLevel().getGameTime();
+        var job = vm.jobs[slot];
+        int response = action;
+        try {
+            if (action == DEPLOY) vm.submit(slot, text, now);
+            else if (job != null) switch (action) {
+                case PAUSE -> job.paused = true;
+                case RESUME -> job.resume(now);
+                case RESET -> job.restart(now);
+                case DELETE -> vm.jobs[slot] = null;
+            }
+            if (action >= DEPLOY) data.setDirty();
+        } catch (IllegalArgumentException bad) { response = INVALID; }
+        job = vm.jobs[slot];
+        String stats = vm.count()+"/16   GPU "+vm.gpu+"   RAM "+vm.ram+"G   ×"+vm.lanes()+"   OPS "+vm.ops()+"   MEM "+vm.cache();
+        String state = job == null ? "—" : (job.paused ? "II" : job.errors>0 ? "!"+job.errors : ">")+"  #"+job.cycles+"  L"+(job.pc+2)+"   "+Math.max(0,(job.next-now+19)/20)+"s   "+job.last;
+        if (vm.count()==0 && (action==DELETE || action==DEPLOY)) data.remove(m.station);
+        ctx.reply(new RackPacket(menu,slot,response,stats+"\n"+state+"\n"+(job==null || action!=LOAD ? "" : job.source)));
+    }
+}

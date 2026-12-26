@@ -24,6 +24,9 @@ import java.util.UUID;
 public final class ClientPayloadHandler {
     private ClientPayloadHandler() {}
     public static void openTerminal(net.minecraft.world.item.ItemStack panel) {
+        var mc = Minecraft.getInstance();
+        if (unsa.st.com.system.STSystem.boots(panel)) { mc.setScreen(new DesktopScreen(panel)); return; }
+        if (unsa.st.com.system.STSystem.flashed(panel) && mc.player != null) mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("stsystem.low"), false);
         Minecraft.getInstance().setScreen(new TerminalScreen(panel));
     }
 

@@ -15,6 +15,7 @@ public final class ClientGuiHandler {
         bus.addListener(ClientGuiHandler::registerBlockEntityRenderers);
     }
     private static void registerScreens(RegisterMenuScreensEvent event) {
+        event.register(unsa.st.com.system.STSystem.MENU.get(), unsa.st.com.client.StationScreen::new);
         event.register(ModBlockEntities.LITHOGRAPHY_MACHINE_MENU.get(), LithographyMachineScreen::new);
         event.register(ModBlockEntities.ASSEMBLY_BENCH_MENU.get(), AssemblyBenchScreen::new);
     }
