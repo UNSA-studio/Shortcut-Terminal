@@ -32,7 +32,12 @@ public class PlayerJoinHandler {
             // 1. 发放帕秋莉指南书（终身只发一本）
             giveGuideBook(player);
 
-            // 2. 启动定时同步（每 5 分钟本地→服务端，带大小限制防踢线）
+            // 2. 定时同步只对真正的多人服务器有意义。
+            //    单人（集成服务端）没有"传给别人"的必要，本地文件就是服务端文件 —— 不启动，
+            //    免掉每 5 分钟两条 [Sync] 聊天栏刷屏。
+            if (isSingleplayer(player)) return;
+
+            // 3. 启动定时同步（每 5 分钟本地→服务端，带大小限制防踢线）
             ScheduledFuture<?> task = syncScheduler.scheduleAtFixedRate(() -> {
                 try {
                     PacketDistributor.sendToPlayer(player, new TriggerSyncPayload(true));
@@ -43,6 +48,12 @@ public class PlayerJoinHandler {
 
             playerSyncTasks.put(player.getUUID(), task);
         }
+    }
+
+    /** 单人（内置服务端）→ true。多人专用服务器/局域网联机 → false。 */
+    private static boolean isSingleplayer(ServerPlayer player) {
+        // MinecraftServer.isSingleplayer() 只在集成服务端为 true（DedicatedServer 恒 false）
+        return player.getServer() != null && player.getServer().isSingleplayer();
     }
 
     @SubscribeEvent

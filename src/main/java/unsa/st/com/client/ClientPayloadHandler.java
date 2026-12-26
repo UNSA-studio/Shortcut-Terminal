@@ -31,6 +31,8 @@ public final class ClientPayloadHandler {
     public static void onTriggerSync(boolean toServer) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+        // 单人世界：服务端 = 本机，同步无意义（服务端已不再调度，这里再兜一层）。
+        if (mc.hasSingleplayerServer()) return;
         if (toServer) {
             mc.player.displayClientMessage(Component.literal("§e[Sync] File sync started, please do not shut down the game."), false);
             UUID uuid = mc.player.getUUID();
