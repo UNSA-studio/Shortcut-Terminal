@@ -10,7 +10,7 @@ public final class ClientGuiHandler {
     private ClientGuiHandler() {}
     public static void register(IEventBus bus, net.neoforged.fml.ModContainer container) {
         container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
-                () -> net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
+                (net.neoforged.neoforge.client.gui.IConfigScreenFactory) net.neoforged.neoforge.client.gui.ConfigurationScreen::new);
         bus.addListener(ClientGuiHandler::registerScreens);
         bus.addListener(ClientGuiHandler::registerBlockEntityRenderers);
     }
