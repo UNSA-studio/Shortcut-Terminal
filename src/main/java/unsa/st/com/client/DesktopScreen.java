@@ -60,7 +60,7 @@ public final class DesktopScreen extends Screen {
             if (!readOnly) {
                 String content=dirty && text!=null ? text.getValue() : source;
                 text=addRenderableWidget(new MultiLineEditBox(font,left+12,top+49,w-24,Math.max(30,h-91),tr("script"),tr("script")));
-                text.setCharacterLimit(1024); text.setValue(content); text.setValueListener(s->dirty=!s.equals(source));
+                text.setCharacterLimit(1024); text.setValue(content); text.setValueListener(s->dirty=true);
                 button(tr("save").getString(),left+w-80,top+h-29,70,()->{
                     if (ClientVirtualFileSystem.writeFile(owner(),path,file,text.getValue())) { dirty=false; notice=tr("saved").getString(); }
                     else notice=tr("full").getString();
