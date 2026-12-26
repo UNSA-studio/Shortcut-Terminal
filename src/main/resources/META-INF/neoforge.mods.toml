@@ -34,3 +34,12 @@ Shortcut Terminal - Linux commands in Minecraft!
     versionRange = "[1.21.1-93,)"
     ordering = "AFTER"
     side = "BOTH"
+
+# 可选：Polaris Obj Importer —— 组装台的世界内 3D GLB 渲染用它。
+# 缺失时组装台仍可放置，只是不画 3D（renderer catch NoClassDefFoundError 后静默降级）。
+[[dependencies.shortcutterminal]]
+    modId = "obj_importer"
+    type = "optional"
+    versionRange = "[0.5.0,)"
+    ordering = "AFTER"
+    side = "CLIENT"

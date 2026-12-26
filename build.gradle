@@ -32,6 +32,8 @@ dependencies {
         transitive = false
     }
     shadowLibrary 'org.tukaani:xz:1.9'
+    // Polaris Obj Importer — 3D GLB 解析/烘焙/渲染（用户 mods 里已装，运行时提供）
+    compileOnly files('ARG/libs/obj_importer-0.5.0.jar')
 }
 
 neoForge {
