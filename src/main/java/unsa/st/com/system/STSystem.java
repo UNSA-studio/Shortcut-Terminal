@@ -77,6 +77,7 @@ public final class STSystem {
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus); MENUS.register(bus); LOOT.register(bus);
         bus.addListener(RackPacket::register);
         NeoForge.EVENT_BUS.addListener(ServerJobs::tick);
+        NeoForge.EVENT_BUS.addListener(CodeTrader::spawn);
     }
     public static void tab(CreativeModeTab.Output out) {
         out.accept(COMPILER.get()); out.accept(FLASHER.get()); out.accept(RACK.get()); out.accept(GPU.get()); out.accept(IMAGE.get());

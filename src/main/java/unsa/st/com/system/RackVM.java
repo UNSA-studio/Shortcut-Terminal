@@ -7,7 +7,8 @@ public final class RackVM {
     public static final int SLOTS = 16;
     public static final int MAX_SOURCE = 1024;
     public final Job[] jobs = new Job[SLOTS];
-    public int gpu, ram, signal;
+    public int gpu, ram, signal, ssd, modules = 1;
+    public static final int MAX_CACHE = 8 + 12 * (1024 * 2 + 4 * 16);
     private int cursor;
     public int lanes() { return Math.min(SLOTS, 1 + 2 * gpu + tier()); }
     private int tier() { return ram < 1 ? 0 : 32 - Integer.numberOfLeadingZeros(ram); }
@@ -57,7 +58,7 @@ public final class RackVM {
                     case "wait" -> seconds(parts[1]);
                     case "echo" -> { }
                     case "signal" -> { if (!parts[1].equals("$")) range(parts[1], 0, 15); }
-                    case "load", "store" -> range(parts[1], 0, 2119);
+                    case "load", "store" -> range(parts[1], 0, MAX_CACHE - 1);
                     case "set", "add", "sub", "mul", "div", "mod" -> Long.parseLong(parts[1]);
                     default -> throw new IllegalArgumentException("instruction");
                 }

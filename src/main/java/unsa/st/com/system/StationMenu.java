@@ -33,7 +33,7 @@ public final class StationMenu extends AbstractContainerMenu {
         addDataSlots(clock);
         for (int i = 0; i < contents.getContainerSize(); i++) {
             int n = i;
-            int x = switch (kind) { case COMPILE -> n < 60 ? 10 + 18 * (n%10) : 207; case FLASH -> 44 + n*67; case SERVER_COMPILE -> n < 10 ? 20+n*18 : n == 10 ? 50 : 180; case CONVERT -> n < 4 ? 38+n*23 : 180; default -> 43 + (n%4)*18 + (n/4)*112; };
+            int x = switch (kind) { case COMPILE -> n < 60 ? 10 + 18 * (n%10) : 207; case FLASH -> 44 + n*67; case SERVER_COMPILE -> n < 10 ? 20+n*18 : n == 10 ? 50 : 180; case CONVERT -> n < 4 ? 38+n*23 : 180; default -> 9 + (n%4)*18 + (n/4)*76; };
             int y = kind == COMPILE ? (n < 60 ? 21 + n/10*18 : 63) : kind == FLASH ? 50 : kind == SERVER_COMPILE ? (n < 10 ? 27 : 57) : kind == CONVERT ? 48 : 21;
             addSlot(new Slot(contents, i, x, y) {
                 @Override public boolean mayPlace(ItemStack s) { if (busy() || n >= inputs || s.isEmpty()) return false;

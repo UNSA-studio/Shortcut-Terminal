@@ -621,5 +621,7 @@
   "stsystem.start": "开始",
   "stsystem.server_build": "编译服务器系统",
   "stsystem.server_convert": "转编译终端系统包",
-  "stsystem.server_os_required": "请先使用 SSDP 刷入服务器系统。"
+  "stsystem.server_os_required": "请先使用 SSDP 刷入服务器系统。",
+  "stsystem.ssd": "固态硬盘 SSD",
+  "stsystem.trader": "代码商人"
 }

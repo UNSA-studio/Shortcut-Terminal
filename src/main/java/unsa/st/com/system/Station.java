@@ -37,7 +37,7 @@ public final class Station extends BlockEntity implements MenuProvider {
         }
         storage.addListener(ignored -> changed());
     }
-    static int size(int kind) { return switch (kind) { case COMPILE -> 61; case FLASH -> 3; case SERVER_COMPILE -> 12; case CONVERT -> 5; default -> 8; }; }
+    static int size(int kind) { return switch (kind) { case COMPILE -> 61; case FLASH -> 3; case SERVER_COMPILE -> 12; case CONVERT -> 5; default -> 12; }; }
     void claim(Player p) { if (owner == null) { owner = p.getUUID(); setChanged(); } }
     boolean allowed(Player p) { return kind != SERVER || p.getUUID().equals(owner) || p.hasPermissions(2); }
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
@@ -55,7 +55,10 @@ public final class Station extends BlockEntity implements MenuProvider {
             case COMPILE -> index < 60 && s.is(PARTS.get(index).get());
             case FLASH -> index == 0 ? s.is(IMAGE.get()) || s.is(SERVER_IMAGE.get()) : index == 1 &&
                     (s.is(ModItems.TERMINAL_PANEL.get()) && !flashed(s) || s.is(RACK.get().asItem()) && !serverInstalled(s));
-            default -> index < 4 ? s.is(GPU.get()) : ModItems.RAM_MODULES.values().stream().anyMatch(r -> s.is(r.get()));
+            case SERVER -> index >= 0 && index < 12 && (index < 4 ? s.is(GPU.get()) : index < 8
+                    ? ModItems.RAM_MODULES.values().stream().anyMatch(i -> s.is(i.get()))
+                    : ModItems.SSD_MODULES.values().stream().anyMatch(i -> s.is(i.get())));
+            default -> false;
         };
     }
     private boolean ready() {
@@ -112,6 +115,11 @@ public final class Station extends BlockEntity implements MenuProvider {
         int count = 0;
         for (int i = 0; i < 4; i++) if (storage.getItem(i).is(GPU.get())) count++;
         return count;
+    }
+    int ssd() {
+        int gb = 0;
+        for (int i=8; i<12; i++) gb += Math.max(0, HardwareSpec.ssdGbOfItem(storage.getItem(i)));
+        return gb;
     }
     int ram() {
         int gb = 0;

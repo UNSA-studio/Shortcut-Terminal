@@ -24,15 +24,16 @@ public record RackPacket(int menu, int slot, int action, String text) implements
         if (!(ctx.player() instanceof ServerPlayer p) || !(p.containerMenu instanceof StationMenu m)
                 || m.kind != STSystem.SERVER || m.containerId != menu || !m.stillValid(p) || slot < 0 || slot >= RackVM.SLOTS
                 || action < STATUS || action > DELETE || text.length() > RackVM.MAX_SOURCE) return;
-        if (!m.station.serverOS) {
-            String message = "Install Server OS using an SSDP first.";
-            String sep = Character.toString(10);
-            ctx.reply(new RackPacket(menu,slot, action == DEPLOY ? INVALID : action, message+sep+sep));
+        var data=ServerJobs.get(p.serverLevel());
+        long wall=System.currentTimeMillis();
+        var node=data.observe(m.station,wall);
+        if (!node.active()) {
+            String message=node.ready==0 ? "Server OS required: SSDP" : "Linking: "+((node.ready-wall+999)/1000)+"s";
+            ctx.reply(new RackPacket(menu,slot,action==DEPLOY ? INVALID : STATUS,message+"\n\n"));
             return;
         }
-        var data = ServerJobs.get(p.serverLevel());
-        var vm = data.find(m.station, action == DEPLOY);
-        if (vm == null) { vm = new RackVM(); vm.gpu = m.station.gpu(); vm.ram = m.station.ram(); }
+        var vm=data.find(m.station,action==DEPLOY);
+        if (vm==null) { vm=new RackVM(); data.grid.pool(node).apply(vm); }
         long now = p.serverLevel().getGameTime();
         var job = vm.jobs[slot];
         int response = action;
@@ -47,9 +48,9 @@ public record RackPacket(int menu, int slot, int action, String text) implements
             if (action >= DEPLOY) data.setDirty();
         } catch (IllegalArgumentException bad) { response = INVALID; }
         job = vm.jobs[slot];
-        String stats = vm.count()+"/16   GPU "+vm.gpu+"   RAM "+vm.ram+"G   ×"+vm.lanes()+"   OPS "+vm.ops()+"   MEM "+vm.cache();
+        String stats = vm.modules+"×  G:"+vm.gpu+" R:"+vm.ram+"G S:"+vm.ssd+"G  "+vm.count()+"/16  ×"+vm.lanes()+" OPS "+vm.ops()+" MEM "+vm.cache();
         String state = job == null ? "—" : (job.paused ? "II" : job.errors>0 ? "!"+job.errors : ">")+"  #"+job.cycles+"  L"+(job.pc+2)+"   "+Math.max(0,(job.next-now+19)/20)+"s   "+job.last;
-        if (vm.count()==0 && (action==DELETE || action==DEPLOY)) data.remove(m.station);
+        if (vm.count()==0 && (action==DELETE || action==DEPLOY)) data.forgetEmpty(m.station);
         ctx.reply(new RackPacket(menu,slot,response,stats+"\n"+state+"\n"+(job==null || action!=LOAD ? "" : job.source)));
     }
 }

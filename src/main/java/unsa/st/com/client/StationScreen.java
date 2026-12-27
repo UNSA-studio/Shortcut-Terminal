@@ -92,7 +92,7 @@ public final class StationScreen extends MachineScreen<StationMenu> {
         if (menu.kind==CONVERT) return IMAGE.get().getDescriptionId();
         if (menu.kind==COMPILE) return PARTS.get(i).get().getDescriptionId();
         if (menu.kind==FLASH) return i==0 ? IMAGE.get().getDescriptionId() : "item.shortcutterminal.terminal_panel";
-        return i<4 ? "item.shortcutterminal.gpu" : "stsystem.ram";
+        return i<4 ? "item.shortcutterminal.gpu" : i<8 ? "stsystem.ram" : "stsystem.ssd";
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my) {
         frame(g,menu.inputs);
@@ -118,7 +118,10 @@ public final class StationScreen extends MachineScreen<StationMenu> {
             g.drawCenteredString(font,resolveLabel("stsystem.reuse"),x+120,y+85,0xFFBED4EE);
         }
         if (menu.kind==SERVER) {
-            g.drawString(font,"GPU",x+12,y+26,0xFF88CCFF); g.drawString(font,"RAM",x+125,y+26,0xFF88CCFF);
+            for (int i=0;i<12;i++) {
+                var cell=menu.getSlot(i);
+                if (!cell.hasItem()) g.drawCenteredString(font,i<4 ? "G" : i<8 ? "R" : "S",x+cell.x+8,y+cell.y+4,0xFF779BB3);
+            }
             g.drawCenteredString(font,Integer.toString(slot+1),x+40,y+48,0xFFCCFFFF);
             text(g,Component.literal(stats),x+10,y+87,221,0xFF9FC7DD);
             text(g,confirm>0 ? resolveLabel("stsystem.confirm") : invalid ? resolveLabel("stsystem.invalid") : Component.literal(state),x+10,y+100,221,invalid || confirm>0 ? 0xFFFFAC8D : 0xFF7BE4C6);
@@ -129,6 +132,13 @@ public final class StationScreen extends MachineScreen<StationMenu> {
             g.drawString(font,String.format(Locale.ROOT,"%02d:%02d:%02d",t/3600,t/60%60,t%60),x+171,y+8,0xFF80F5D4,false);
         } else if (menu.kind==FLASH || menu.kind==COMPILE) {
             g.drawString(font,menu.getSlot(menu.inputs).hasItem() ? resolveLabel("stsystem.done") : Component.literal(menu.kind==FLASH ? (menu.getSlot(0).getItem().is(SERVER_IMAGE.get()) ? "15–20 min" : "10–15 min") : "6 h"),x+171,y+8,0xFF9CD1FF,false);
+        }
+    }
+    @Override public void render(GuiGraphics g, int mx, int my, float partial) {
+        super.render(g,mx,my,partial);
+        if (menu.kind==SERVER && mx>=leftPos+9 && mx<leftPos+231 && my>=topPos+85 && my<topPos+111) {
+            String detail=my<topPos+98 ? stats : state;
+            if (!detail.isBlank()) g.renderTooltip(font,font.split(Component.literal(detail), Math.max(130,width/2)),mx,my);
         }
     }
     @Override protected void renderLabels(GuiGraphics g,int x,int y) { text(g,resolveLabel(switch (menu.kind) {

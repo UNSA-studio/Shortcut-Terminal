@@ -28,7 +28,7 @@ public final class StationBlock extends BaseEntityBlock {
         super.setPlacedBy(l, p, s, entity, item);
         if (!l.isClientSide && l.getBlockEntity(p) instanceof Station station) {
             if (entity instanceof Player player) station.claim(player);
-            if (station.kind == STSystem.SERVER) { station.serverOS = STSystem.serverInstalled(item); station.setChanged(); }
+            if (station.kind == STSystem.SERVER) { station.serverOS = STSystem.serverInstalled(item); station.setChanged(); ServerJobs.get((ServerLevel)l).refresh(station); }
         }
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {

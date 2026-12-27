@@ -54,7 +54,7 @@ public class SystemTests {
     }
     @GameTest(template="empty")
     public static void rackPersistenceAndIsolation(GameTestHelper h) {
-        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS);
+        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS); st.serverOS=true;
         var owner=h.makeMockPlayer(GameType.SURVIVAL); st.claim(owner);
         var data=ServerJobs.get(h.getLevel()); RackVM vm=data.find(st,true);
         vm.submit(0,"every 1; add 1; store 20; signal $; echo $",0);
@@ -77,7 +77,7 @@ public class SystemTests {
     }
     @GameTest(template="empty")
     public static void rackWaitAndCheckpointValidation(GameTestHelper h) {
-        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS);
+        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS); st.serverOS=true;
         var data=new ServerJobs(); RackVM vm=data.find(st,true);
         vm.submit(0,"every 1; add 1; wait 2; add 10; echo $",0);
         vm.step(0);
@@ -101,7 +101,7 @@ public class SystemTests {
     }
     @GameTest(template="empty")
     public static void rackRoundRobinSurvivesReload(GameTestHelper h) {
-        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS);
+        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS); st.serverOS=true;
         var data=new ServerJobs(); RackVM vm=data.find(st,true);
         for (int i=0;i<RackVM.SLOTS;i++) vm.submit(i,"every 1; add 1; echo $",0);
         vm.step(0);
@@ -120,9 +120,9 @@ public class SystemTests {
     }
     @GameTest(template="empty")
     public static void rackReplacementIdentity(GameTestHelper h) {
-        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS);
+        h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS); st.serverOS=true;
         var data=new ServerJobs(); data.find(st,true).submit(0,"every 1; add 1",0);
-        var replacement=new Station(st.getBlockPos(),st.getBlockState());
+        var replacement=new Station(st.getBlockPos(),st.getBlockState()); replacement.serverOS=true;
         RackVM newer=data.find(replacement,true); newer.submit(0,"every 1; add 2",0);
         data.remove(st);
         h.assertTrue(data.refresh(replacement)==newer,"Stale machine removed replacement tasks");
@@ -180,5 +180,39 @@ public class SystemTests {
             h.assertTrue(st.storage.getItem(0).is(SERVER_IMAGE.get()),"Flashing consumed an SSDP");
         }
         h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void gridWarmupReloadAndFailover(GameTestHelper h) {
+        var d=new ServerJobs(); var p=h.makeMockPlayer(GameType.SURVIVAL);
+        Station a=new Station(POS,RACK.get().defaultBlockState()); a.claim(p); a.serverOS=true;
+        Station b=new Station(POS.east(),RACK.get().defaultBlockState()); b.claim(p);
+        var vm=d.find(a,true); vm.submit(0,"every 1; add 1",0);
+        b.storage.setItem(0,new ItemStack(GPU.get())); b.storage.setItem(4,new ItemStack(ModItems.RAM_MODULES.get(2).get()));
+        b.storage.setItem(8,new ItemStack(ModItems.SSD_MODULES.get(1).get()));
+        long start=System.currentTimeMillis()+10000;
+        d.observe(b,start);
+        h.assertTrue(d.refresh(b)==null && vm.modules==1 && vm.ssd==0,"Unready member donated hardware");
+        var reg=h.getLevel().registryAccess(); var reload=ServerJobs.load(d.save(new CompoundTag(),reg),reg);
+        reload.observe(b,start+299999); h.assertTrue(!b.serverOS,"Early flash");
+        reload.observe(b,start+300000); var shared=reload.refresh(b);
+        h.assertTrue(b.serverOS && shared==reload.refresh(a) && shared.modules==2 && shared.ssd==64 && shared.gpu==1 && shared.ram==4,"Independent image or pool after warmup");
+        reload.remove(a); h.assertTrue(shared==reload.refresh(b) && shared.count()==1 && shared.modules==1,"Bank lost during failover");
+        reload.remove(b); h.assertTrue(reload.refresh(b)==null,"Ghost tasks"); h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void gridEnvelopeAndMerchant(GameTestHelper h) {
+        var owner=java.util.UUID.randomUUID(); var grid=new RackGrid();
+        for(int y=0;y<3;y++) for(int x=0;x<4;x++) grid.add(new RackGrid.Node(POS.offset(x,y,0),java.util.UUID.randomUUID(),owner,x==0&&y==0),1,p->false);
+        grid.settle(POS,300001); h.assertTrue(grid.pool(grid.at(POS)).size()==12,"Invalid full grid");
+        for(var p:java.util.List.of(POS.north(),POS.above(3),POS.east(4))) {
+            var n=new RackGrid.Node(p,java.util.UUID.randomUUID(),owner,false); grid.add(n,1,q->false);
+            h.assertTrue(!n.root.equals(POS),"Grid grew outside 4x3");
+        }
+        var other=new RackGrid.Node(POS.west(),java.util.UUID.randomUUID(),java.util.UUID.randomUUID(),false);
+        grid.add(other,1,q->false); h.assertTrue(other.ready==0 && other.root.equals(other.pos),"Cross-owner join");
+        var offers=new net.minecraft.world.item.trading.MerchantOffers(); CodeTrader.stock(offers,net.minecraft.util.RandomSource.create(42L));
+        var ids=new java.util.HashSet<Integer>();
+        for(var offer:offers) ids.add(ServerCompiler.number(offer.getResult()));
+        h.assertTrue(ids.size()==8 && !ids.contains(-1),"Invalid trader inventory"); h.succeed();
     }
 }

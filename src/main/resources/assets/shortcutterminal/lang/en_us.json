@@ -621,5 +621,7 @@
   "stsystem.start": "Start",
   "stsystem.server_build": "Server OS Build",
   "stsystem.server_convert": "Convert STSystem Image",
-  "stsystem.server_os_required": "Install Server OS with an SSDP first."
+  "stsystem.server_os_required": "Install Server OS with an SSDP first.",
+  "stsystem.ssd": "SSD",
+  "stsystem.trader": "Code Merchant"
 }
