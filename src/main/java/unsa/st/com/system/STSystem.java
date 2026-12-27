@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.*;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
@@ -30,13 +31,36 @@ public final class STSystem {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
     private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT =
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, ID);
-    public static final int COMPILE = 0, FLASH = 1, SERVER = 2;
+    public static final int COMPILE = 0, FLASH = 1, SERVER = 2, SERVER_COMPILE = 3, CONVERT = 4;
     public static final List<DeferredItem<Item>> PARTS = new ArrayList<>();
+    public static final int SERVER_PART_COUNT = 300, CONVERSION_COUNT = 120, COMPILER_GPUS = 10;
+    public static final List<DeferredItem<Item>> SERVER_PARTS = new ArrayList<>();
     static {
+        for (int i=1; i<=SERVER_PART_COUNT; i++) {
+            int number = i;
+            SERVER_PARTS.add(ITEMS.register(String.format(Locale.ROOT, "server_os_code_%03d", i),
+                    () -> new ServerPackage(new Item.Properties(), "stsystem.sscp_full", number)));
+        }
         for (int i = 1; i <= 60; i++) PARTS.add(ITEMS.register(String.format(Locale.ROOT, "os_code_%02d", i), () -> new Item(new Item.Properties())));
         LOOT.register("os_fragments", () -> Fragments.CODEC);
     }
     public static final DeferredItem<Item> IMAGE = ITEMS.register("system_data_package", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final DeferredItem<Item> SERVER_IMAGE = ITEMS.register("server_system_data_package", () ->
+            new ServerPackage(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), "stsystem.ssdp_full", 0));
+    private static final class ServerPackage extends Item {
+        private final String fullName;
+        private final int number;
+        ServerPackage(Properties properties, String fullName, int number) {
+            super(properties); this.fullName = fullName; this.number = number;
+        }
+        @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable(fullName));
+            if (number != 0) lines.add(Component.translatable("stsystem.package_number", String.format(Locale.ROOT,"%03d",number)));
+        }
+    }
+    public static boolean serverInstalled(ItemStack stack) {
+        return Integer.valueOf(1).equals(TerminalPanelItem.getCustomInt(stack, "ServerOS"));
+    }
     public static final DeferredItem<Item> GPU = ITEMS.register("gpu", () -> new Item(new Item.Properties()));
     private static Supplier<StationBlock> station(String name) {
         var block = BLOCKS.register(name, () -> new StationBlock(BlockBehaviour.Properties.of().strength(3.5f, 6f).sound(SoundType.METAL)));
@@ -57,6 +81,7 @@ public final class STSystem {
     public static void tab(CreativeModeTab.Output out) {
         out.accept(COMPILER.get()); out.accept(FLASHER.get()); out.accept(RACK.get()); out.accept(GPU.get()); out.accept(IMAGE.get());
         PARTS.forEach(p -> out.accept(p.get()));
+        out.accept(SERVER_IMAGE.get()); SERVER_PARTS.forEach(p -> out.accept(p.get()));
     }
     public static boolean flashed(ItemStack stack) { return Integer.valueOf(1).equals(TerminalPanelItem.getCustomInt(stack, "STSystem")); }
     public static boolean boots(ItemStack stack) {
@@ -72,6 +97,14 @@ public final class STSystem {
                 int first = ctx.getRandom().nextInt(60);
                 drops.add(new ItemStack(PARTS.get(first).get()));
                 if (ctx.getRandom().nextBoolean()) drops.add(new ItemStack(PARTS.get((first + 1 + ctx.getRandom().nextInt(59)) % 60).get()));
+            }
+            if (table != null && table.getPath().startsWith("chests/") && ctx.getRandom().nextFloat() < .80f) {
+                int first = ctx.getRandom().nextInt(SERVER_PART_COUNT);
+                drops.add(new ItemStack(SERVER_PARTS.get(first).get()));
+                if (ctx.getRandom().nextBoolean()) {
+                    int second = (first + 1 + ctx.getRandom().nextInt(SERVER_PART_COUNT - 1)) % SERVER_PART_COUNT;
+                    drops.add(new ItemStack(SERVER_PARTS.get(second).get()));
+                }
             }
             return drops;
         }

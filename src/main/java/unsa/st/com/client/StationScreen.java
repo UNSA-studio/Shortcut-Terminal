@@ -20,8 +20,17 @@ public final class StationScreen extends MachineScreen<StationMenu> {
     public StationScreen(StationMenu menu, Inventory inv, Component title) { super(menu,inv,title,240,222,128); }
     @Override protected void init() {
         super.init();
+        if (menu.kind == COMPILE || menu.extended()) {
+            int y = menu.kind == COMPILE ? 94 : 105;
+            int x = menu.kind == COMPILE ? 196 : 169;
+            button("ST",x,y,19,() -> machineButton(0));
+            button("SS",x+20,y,19,() -> machineButton(1));
+            if (menu.kind != COMPILE) button("↻",x+40,y,20,() -> machineButton(2));
+            else button("↻",x+20,y+17,19,() -> machineButton(2));
+            if (menu.extended()) button("stsystem.start",10,105,92,() -> machineButton(3));
+        }
         if (menu.kind != SERVER) return;
-        program = addRenderableWidget(new EditBox(font,leftPos+10,topPos+65,220,17,Component.translatable("stsystem.script")));
+        program = addRenderableWidget(new EditBox(font,leftPos+10,topPos+65,220,17,resolveLabel("stsystem.script")));
         program.setMaxLength(RackVM.MAX_SOURCE);
         program.setResponder(value -> { if (!updatingProgram) drafts[slot] = value; });
         program.setHint(Component.literal("every 5; add 1; echo $"));
@@ -35,6 +44,9 @@ public final class StationScreen extends MachineScreen<StationMenu> {
         button("stsystem.import",114,113,116,this::importScript);
         select(0);
     }
+    private void machineButton(int action) {
+        if (minecraft.gameMode != null && menu.duration() == 0) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+    }
     private void importScript() {
         String path = program.getValue().strip();
         String content = ClientVirtualFileSystem.readFile(minecraft.player.getUUID().toString(), "/", path);
@@ -42,7 +54,7 @@ public final class StationScreen extends MachineScreen<StationMenu> {
         program.setValue(content.replaceAll("[\\r\\n]+", ";")); invalid=false;
     }
     private void button(String key,int x,int y,int w,Runnable action) {
-        var label = key.startsWith("stsystem") ? Component.translatable(key) : Component.literal(key);
+        var label = key.startsWith("stsystem") ? resolveLabel(key) : Component.literal(key);
         addRenderableWidget(Button.builder(label, b -> action.run()).bounds(leftPos+x,topPos+y,w,16).build());
     }
     private void showProgram(String value) {
@@ -76,6 +88,8 @@ public final class StationScreen extends MachineScreen<StationMenu> {
     }
     @Override protected String emptySlotKey(int i) {
         if (i<0 || i>=menu.inputs) return null;
+        if (menu.kind==SERVER_COMPILE) return i<10 ? "item.shortcutterminal.gpu" : "stsystem.sscp_full";
+        if (menu.kind==CONVERT) return IMAGE.get().getDescriptionId();
         if (menu.kind==COMPILE) return PARTS.get(i).get().getDescriptionId();
         if (menu.kind==FLASH) return i==0 ? IMAGE.get().getDescriptionId() : "item.shortcutterminal.terminal_panel";
         return i<4 ? "item.shortcutterminal.gpu" : "stsystem.ram";
@@ -92,25 +106,38 @@ public final class StationScreen extends MachineScreen<StationMenu> {
             }
             g.drawCenteredString(font,count+"/60",x+214,y+43,0xFF83E1CA);
         }
+        if (menu.extended()) {
+            g.drawCenteredString(font,resolveLabel(menu.kind == SERVER_COMPILE ? "stsystem.server_build" : "stsystem.server_convert"),x+120,y+79,0xFF9CD1FF);
+            g.drawCenteredString(font,menu.stock()+(menu.kind == SERVER_COMPILE ? "/300 SSCP" : " SSCP"),x+120,y+91,0xFF83E1CA);
+        }
         if (menu.kind==FLASH) {
-            g.renderItem(IMAGE.get().getDefaultInstance(), x+44,y+27);
-            g.renderItem(unsa.st.com.registry.ModItems.TERMINAL_PANEL.get().getDefaultInstance(), x+111,y+27);
+            boolean serverImage = menu.getSlot(0).getItem().is(SERVER_IMAGE.get()) || menu.getSlot(1).getItem().is(RACK.get().asItem());
+            g.renderItem((serverImage ? SERVER_IMAGE.get() : IMAGE.get()).getDefaultInstance(), x+44,y+27);
+            g.renderItem(serverImage ? new net.minecraft.world.item.ItemStack(RACK.get()) : unsa.st.com.registry.ModItems.TERMINAL_PANEL.get().getDefaultInstance(), x+111,y+27);
             g.drawString(font,"+",x+82,y+54,0xFF8DDEC8); g.drawString(font,">",x+149,y+54,0xFF8DDEC8);
-            g.drawCenteredString(font,Component.translatable("stsystem.reuse"),x+120,y+85,0xFFBED4EE);
+            g.drawCenteredString(font,resolveLabel("stsystem.reuse"),x+120,y+85,0xFFBED4EE);
         }
         if (menu.kind==SERVER) {
             g.drawString(font,"GPU",x+12,y+26,0xFF88CCFF); g.drawString(font,"RAM",x+125,y+26,0xFF88CCFF);
             g.drawCenteredString(font,Integer.toString(slot+1),x+40,y+48,0xFFCCFFFF);
             text(g,Component.literal(stats),x+10,y+87,221,0xFF9FC7DD);
-            text(g,confirm>0 ? Component.translatable("stsystem.confirm") : invalid ? Component.translatable("stsystem.invalid") : Component.literal(state),x+10,y+100,221,invalid || confirm>0 ? 0xFFFFAC8D : 0xFF7BE4C6);
+            text(g,confirm>0 ? resolveLabel("stsystem.confirm") : invalid ? resolveLabel("stsystem.invalid") : Component.literal(state),x+10,y+100,221,invalid || confirm>0 ? 0xFFFFAC8D : 0xFF7BE4C6);
         } else if (menu.duration()>0) {
             int t=menu.seconds();
             g.fill(x+1,y+1,x+239,y+4,0xFF263E55);
             g.fill(x+1,y+1,x+1+(menu.duration()-t)*238/menu.duration(),y+4,0xFF70EEC6);
             g.drawString(font,String.format(Locale.ROOT,"%02d:%02d:%02d",t/3600,t/60%60,t%60),x+171,y+8,0xFF80F5D4,false);
         } else if (menu.kind==FLASH || menu.kind==COMPILE) {
-            g.drawString(font,menu.getSlot(menu.inputs).hasItem() ? Component.translatable("stsystem.done") : Component.literal(menu.kind==FLASH ? "10–15 min" : "6 h"),x+171,y+8,0xFF9CD1FF,false);
+            g.drawString(font,menu.getSlot(menu.inputs).hasItem() ? resolveLabel("stsystem.done") : Component.literal(menu.kind==FLASH ? (menu.getSlot(0).getItem().is(SERVER_IMAGE.get()) ? "15–20 min" : "10–15 min") : "6 h"),x+171,y+8,0xFF9CD1FF,false);
         }
     }
-    @Override protected void renderLabels(GuiGraphics g,int x,int y) { text(g,title,10,8,156,0xFFE3F1FF); }
+    @Override protected void renderLabels(GuiGraphics g,int x,int y) { text(g,resolveLabel(switch (menu.kind) {
+            case FLASH -> "block.shortcutterminal.data_flasher";
+            case SERVER -> "block.shortcutterminal.server";
+            default -> "block.shortcutterminal.system_compiler";
+        }),10,8,156,0xFFE3F1FF); }
+    @Override protected Component resolveLabel(String key) {
+        var player = minecraft == null ? null : minecraft.player;
+        return unsa.st.com.system.STLanguage.label(player == null ? null : player.getUUID(), key);
+    }
 }

@@ -74,6 +74,9 @@ public class CoreCommandExecutor {
     }
 
     public String execute(String command, String[] args) {
+        if (command.equalsIgnoreCase("pkg") && unsa.st.com.system.STLanguage.isLanguageCommand(args)) {
+            return unsa.st.com.system.STLanguage.execute(playerUuid, args);
+        }
         String builtInResult = executeBuiltInCommand(command, args);
         if (builtInResult != null) return builtInResult;
         // 附属命令兜底：处理器抛异常不能拖垮终端

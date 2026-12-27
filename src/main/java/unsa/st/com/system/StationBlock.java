@@ -26,7 +26,10 @@ public final class StationBlock extends BaseEntityBlock {
     }
     @Override public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity entity, ItemStack item) {
         super.setPlacedBy(l, p, s, entity, item);
-        if (!l.isClientSide && entity instanceof Player player && l.getBlockEntity(p) instanceof Station station) station.claim(player);
+        if (!l.isClientSide && l.getBlockEntity(p) instanceof Station station) {
+            if (entity instanceof Player player) station.claim(player);
+            if (station.kind == STSystem.SERVER) { station.serverOS = STSystem.serverInstalled(item); station.setChanged(); }
+        }
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
         useWithoutItem(s, level, p, player, hit);
@@ -35,7 +38,7 @@ public final class StationBlock extends BaseEntityBlock {
     @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(p) instanceof Station station) {
             station.claim(player);
-            if (station.allowed(player)) player.openMenu(station, buf -> buf.writeByte(station.kind));
+            if (station.allowed(player)) station.open(player);
             else player.displayClientMessage(net.minecraft.network.chat.Component.translatable("stsystem.private"), true);
         }
         return InteractionResult.SUCCESS;
@@ -49,6 +52,7 @@ public final class StationBlock extends BaseEntityBlock {
             st.finish(System.currentTimeMillis());
             if (st.kind == STSystem.SERVER) ServerJobs.get(server).remove(st);
             Containers.dropContents(level, pos, st.storage);
+            if (st.compiler != null) { st.compiler.step(System.currentTimeMillis()); st.compiler.drop(server,st); }
             level.updateNeighborsAt(pos, this);
         }
         super.onRemove(s, level, pos, next, moved);

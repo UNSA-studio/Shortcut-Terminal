@@ -63,6 +63,9 @@ public class ClientCommandExecutor {
     public String getPlayerName() { return playerName; }
 
     public String execute(String command, String[] args) {
+        if (command.equalsIgnoreCase("pkg") && unsa.st.com.system.STLanguage.isLanguageCommand(args)) {
+            return unsa.st.com.system.STLanguage.execute(playerUuid, args);
+        }
         // ===== STOS 算力门槛：面板等级不足时拒绝并冷却 =====
         int installedLevel = stosLevel();
         if (ComputePolicy.isGated(command, installedLevel)) {

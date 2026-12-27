@@ -130,4 +130,55 @@ public class SystemTests {
         h.assertTrue(data.refresh(replacement)==null,"Current machine tasks were not removed");
         h.succeed();
     }
+    @GameTest(template="empty")
+    public static void serverBuildAndConversion(GameTestHelper h) {
+        var c = new ServerCompiler();
+        long now = 1000;
+        long hour = 3600000;
+        c.mode = CONVERT;
+        for (int i=0; i<4; i++) c.convert.setItem(i,new ItemStack(IMAGE.get()));
+        h.assertTrue(c.start(now) && c.duration==3600,"Four inputs must take one hour");
+        c.step(now+hour-1);
+        h.assertTrue(c.partsLeft()==0,"Conversion finished early");
+        var regs=h.getLevel().registryAccess();
+        var loaded=new ServerCompiler(); loaded.load(c.save(regs),regs); c=loaded;
+        c.step(now+hour);
+        h.assertTrue(c.partsLeft()==120,"Incomplete conversion output");
+        for (int i=0; i<120; i++) {
+            h.assertTrue(c.convert.removeItem(4,1).is(SERVER_PARTS.get(i).get()),"Unexpected converted package #"+(i+1));
+            c.step(now+hour);
+        }
+        h.assertTrue(c.partsLeft()==0,"Unexpected extra converted package");
+        for (int i=0; i<4; i++) h.assertTrue(c.convert.getItem(i).is(IMAGE.get()),"Conversion consumed an image");
+        c.mode=SERVER_COMPILE;
+        h.assertTrue(!c.start(now),"Server build accepted missing packages");
+        for (int i=0; i<300; i++) {
+            c.build.setItem(10,new ItemStack(SERVER_PARTS.get(i).get())); c.step(now);
+        }
+        h.assertTrue(c.collected()==300,"Distinct code stock incomplete");
+        h.assertTrue(!c.accepts(SERVER_COMPILE,10,new ItemStack(SERVER_PARTS.getFirst().get())),"Accepted duplicate");
+        for (int i=0; i<10; i++) c.build.setItem(i,new ItemStack(GPU.get()));
+        h.assertTrue(c.start(now) && c.duration==5*3600,"Full GPU build time incorrect");
+        c.step(now+5*hour-1); h.assertTrue(c.build.getItem(11).isEmpty(),"Build finished early");
+        c.step(now+5*hour);
+        h.assertTrue(c.build.getItem(11).is(SERVER_IMAGE.get()) && c.collected()==0,"Server build did not settle");
+        for (int i=0; i<10; i++) h.assertTrue(c.build.getItem(i).is(GPU.get()),"Build consumed hardware");
+        h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void serverImageFlashReuse(GameTestHelper h) {
+        h.setBlock(POS,FLASHER.get());
+        Station st=h.getBlockEntity(POS);
+        st.storage.setItem(0,new ItemStack(SERVER_IMAGE.get()));
+        var terminal=new ItemStack(unsa.st.com.registry.ModItems.TERMINAL_PANEL.get());
+        h.assertTrue(!st.mayFlash(1,terminal),"Accepted a terminal under a Server image");
+        for (int i=0; i<2; i++) {
+            st.storage.setItem(1,new ItemStack(RACK.get()));
+            h.assertTrue(st.duration>=900 && st.duration<=1200,"Server flash duration");
+            st.finish(System.currentTimeMillis()+1201000L);
+            h.assertTrue(serverInstalled(st.storage.removeItem(2,1)),"Server image flag missing");
+            h.assertTrue(st.storage.getItem(0).is(SERVER_IMAGE.get()),"Flashing consumed an SSDP");
+        }
+        h.succeed();
+    }
 }

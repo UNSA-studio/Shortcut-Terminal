@@ -22,9 +22,10 @@ public abstract class MachineScreen<M extends AbstractContainerMenu> extends Abs
         if (hoveredSlot != null && !hoveredSlot.hasItem()) {
             int index = menu.slots.indexOf(hoveredSlot);
             String key = emptySlotKey(index);
-            if (key != null) g.renderTooltip(font, Component.translatable(key), x, y);
+            if (key != null) g.renderTooltip(font, resolveLabel(key), x, y);
         }
     }
+    protected Component resolveLabel(String key) { return Component.translatable(key); }
     protected abstract String emptySlotKey(int index);
     protected void frame(GuiGraphics g, int inputs) {
         int x = leftPos, y = topPos;

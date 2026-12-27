@@ -24,6 +24,12 @@ public record RackPacket(int menu, int slot, int action, String text) implements
         if (!(ctx.player() instanceof ServerPlayer p) || !(p.containerMenu instanceof StationMenu m)
                 || m.kind != STSystem.SERVER || m.containerId != menu || !m.stillValid(p) || slot < 0 || slot >= RackVM.SLOTS
                 || action < STATUS || action > DELETE || text.length() > RackVM.MAX_SOURCE) return;
+        if (!m.station.serverOS) {
+            String message = "Install Server OS using an SSDP first.";
+            String sep = Character.toString(10);
+            ctx.reply(new RackPacket(menu,slot, action == DEPLOY ? INVALID : action, message+sep+sep));
+            return;
+        }
         var data = ServerJobs.get(p.serverLevel());
         var vm = data.find(m.station, action == DEPLOY);
         if (vm == null) { vm = new RackVM(); vm.gpu = m.station.gpu(); vm.ram = m.station.ram(); }

@@ -23,7 +23,7 @@ public final class DesktopScreen extends Screen {
     public DesktopScreen(ItemStack panel) { super(Component.literal("STSystem")); this.panel=panel.copy(); }
     public ItemStack hardwarePanel() { return panel; }
     private String owner() { return minecraft.player.getUUID().toString(); }
-    private Component tr(String key) { return Component.translatable("stsystem."+key); }
+    private Component tr(String key) { return resolveLabel("stsystem."+key); }
     private void button(String label,int x,int y,int size,Runnable action) {
         addRenderableWidget(Button.builder(Component.literal(label),b->action.run()).bounds(x,y,size,18).build());
     }
@@ -141,4 +141,8 @@ public final class DesktopScreen extends Screen {
     @Override public void renderBackground(GuiGraphics g,int x,int y,float p) {}
     @Override public void onClose() { if (app!=0) switchApp(0); else super.onClose(); }
     @Override public boolean isPauseScreen() { return false; }
+    private Component resolveLabel(String key) {
+        var player = minecraft == null ? null : minecraft.player;
+        return unsa.st.com.system.STLanguage.label(player == null ? null : player.getUUID(), key);
+    }
 }

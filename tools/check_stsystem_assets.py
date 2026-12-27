@@ -62,9 +62,19 @@ def main():
         assert data(f"assets/{MOD}/models/item/{block}.json")["parent"] == f"{MOD}:block/{block}"
         drops = data(f"data/{MOD}/loot_table/blocks/{block}.json")
         assert f"{MOD}:{block}" in json.dumps(drops), block
+    server_parts = [f"server_os_code_{i:03d}" for i in range(1, 301)]
+    server_items = server_parts + ["server_system_data_package"]
+    server_hashes = [png(f"item/{item}", (16, 16)) for item in server_items]
+    assert len(set(server_hashes)) == 301, "Duplicate Server OS sprites"
+    for item in server_items:
+        model = data(f"assets/{MOD}/models/item/{item}.json")
+        assert model["textures"]["layer0"] == f"{MOD}:item/{item}", item
     labels = {}
     for locale in ["zh_cn", "en_us"]:
         lang = data(f"assets/{MOD}/lang/{locale}.json")
+        for item in server_parts:
+            assert lang[f"item.{MOD}.{item}"] == "SSCP", (locale, item)
+        assert lang[f"item.{MOD}.server_system_data_package"] == "SSDP"
         for item in items:
             assert lang.get(f"item.{MOD}.{item}"), (locale, item)
         for block in blocks:
@@ -89,7 +99,7 @@ def main():
     if ARCHIVE:
         for cls in ["system/RackVM", "system/ServerJobs", "client/DesktopScreen", "client/StationScreen"]:
             read(f"unsa/st/com/{cls}.class")
-    print("STSYSTEM ASSET PASS: 62 distinct sprites, 9 block faces, 65 bilingual names, interface labels, models, drops, recipes and loot registration")
+    print("STSYSTEM ASSET PASS: 363 distinct per-family sprites, 9 block faces, 65 bilingual names, interface labels, models, drops, recipes and loot registration")
 
 
 if __name__ == "__main__":
