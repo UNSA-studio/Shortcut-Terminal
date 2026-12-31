@@ -33,6 +33,7 @@ public class ModCreativeTabs {
                         // Tier 1: components
                         output.accept(ModItems.CIRCUIT_BOARD.get());
                         output.accept(ModItems.ADVANCED_CIRCUIT.get());
+                        output.accept(ModItems.SERVER_HEATSINK.get());
                         output.accept(ModItems.MEMORY_BANK.get());
                         output.accept(ModItems.DISPLAY_SCREEN.get());
                         output.accept(ModItems.POWER_COIL.get());

@@ -34,6 +34,8 @@ public class ModItems {
     /** Advanced board with redstone signal processing. */
     public static final DeferredItem<Item> ADVANCED_CIRCUIT = ITEMS.register("advanced_circuit",
             () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> SERVER_HEATSINK = ITEMS.register("server_heatsink",
+            () -> new Item(new Item.Properties()));
     /** Processing unit (legacy tier item; superseded by processor_l1-l9 ladder). */
     public static final DeferredItem<Item> PROCESSING_UNIT = ITEMS.register("processing_unit",
             () -> new Item(new Item.Properties()));

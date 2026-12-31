@@ -42,6 +42,9 @@ public final class StationScreen extends MachineScreen<StationMenu> {
         button("stsystem.delete",10,113,50,() -> { if (confirm>0) { send(DELETE); confirm=0; } else confirm=60; });
         button("stsystem.reload",62,113,50,() -> { drafts[slot]=null; showProgram(""); send(LOAD); });
         button("stsystem.import",114,113,116,this::importScript);
+        button("stsystem.heatsink",4,4,50,() -> send(COOLER));
+        button("stsystem.repair",56,4,43,() -> send(REPAIR));
+        button("stsystem.cold_boot",101,4,65,() -> send(COLD_BOOT));
         select(0);
     }
     private void machineButton(int action) {
@@ -50,7 +53,9 @@ public final class StationScreen extends MachineScreen<StationMenu> {
     private void importScript() {
         String path = program.getValue().strip();
         String content = ClientVirtualFileSystem.readFile(minecraft.player.getUUID().toString(), "/", path);
-        if (content == null || content.length()>RackVM.MAX_SOURCE) { invalid=true; return; }
+        if (content == null) { invalid=true; return; }
+        content = unsa.st.com.system.ScriptSandbox.wrap(path,content);
+        if (content.length()>RackVM.MAX_SOURCE) { invalid=true; return; }
         program.setValue(content.replaceAll("[\\r\\n]+", ";")); invalid=false;
     }
     private void button(String key,int x,int y,int w,Runnable action) {
@@ -145,7 +150,7 @@ public final class StationScreen extends MachineScreen<StationMenu> {
             case FLASH -> "block.shortcutterminal.data_flasher";
             case SERVER -> "block.shortcutterminal.server";
             default -> "block.shortcutterminal.system_compiler";
-        }),10,8,156,0xFFE3F1FF); }
+        }),menu.kind==SERVER ? 171 : 10,8,menu.kind==SERVER ? 65 : 156,0xFFE3F1FF); }
     @Override protected Component resolveLabel(String key) {
         var player = minecraft == null ? null : minecraft.player;
         return unsa.st.com.system.STLanguage.label(player == null ? null : player.getUUID(), key);

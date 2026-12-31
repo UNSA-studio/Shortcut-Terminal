@@ -215,4 +215,67 @@ public class SystemTests {
         for(var offer:offers) ids.add(ServerCompiler.number(offer.getResult()));
         h.assertTrue(ids.size()==8 && !ids.contains(-1),"Invalid trader inventory"); h.succeed();
     }
+
+    @GameTest(template="empty")
+    public static void scriptSandboxCheckpoint(GameTestHelper h) {
+        var vm=new RackVM(); vm.gpu=4;
+        vm.submit(0,"sh;echo before > note;wait 2;cat note",0); vm.step(0);
+        var id=vm.jobs[0].sandbox.id();
+        var restored=ServerJobs.decode(ServerJobs.encode(vm));
+        h.assertTrue(restored.jobs[0].sandbox.id().equals(id) && restored.jobs[0].pc==2,"Lost UUID or program counter");
+        restored.step(39); h.assertTrue(restored.jobs[0].cycles==0,"Early resume");
+        restored.step(40);
+        h.assertTrue(restored.jobs[0].paused && restored.jobs[0].cycles==1 && restored.jobs[0].last.equals("before\n"),"Lost file or repeated write");
+        restored.submit(1,"ps1;Get-Content note",40); restored.step(40);
+        h.assertTrue(restored.jobs[1].last.equals("No such virtual file"),"Cross-script file leak");
+        h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void scriptSandboxCorruptCheckpoint(GameTestHelper h) {
+        var vm=new RackVM(); vm.submit(0,"cmd;echo safe",0);
+        var tag=ServerJobs.encode(vm);
+        var files=new net.minecraft.nbt.ListTag(); var malicious=new CompoundTag();
+        malicious.putString("Path","/../../host"); malicious.putString("Content","fake"); files.add(malicious);
+        tag.getCompound("Job0").getCompound("Sandbox").put("Files",files);
+        var restored=ServerJobs.decode(tag);
+        h.assertTrue(restored.jobs[0].paused && restored.jobs[0].last.equals("SANDBOX CHECKPOINT"),"Corrupt sandbox ran");
+        h.assertTrue(restored.jobs[0].sandbox.files().isEmpty(),"Invalid path restored");
+        restored.step(1000); h.assertTrue(restored.jobs[0].cycles==0,"Quarantined script ran");
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void thermalTripPersistsAndRequiresColdBoot(GameTestHelper h) {
+        var vm=new RackVM(); vm.gpu=1;
+        vm.heat=RackVM.HEAT_LIMIT-3;
+        vm.submit(0,"every 1; add 1; signal 10",0);
+        vm.step(0);
+        h.assertTrue(vm.tripped && vm.controllerDamaged && vm.signal==0,"Thermal trip did not cut power");
+        var rebooted=ServerJobs.decode(ServerJobs.encode(vm));
+        var job=rebooted.jobs[0];
+        long cycles=job.cycles;
+        rebooted.step(5);
+        h.assertTrue(job.cycles==cycles && !rebooted.startColdBoot(5),"Hot or damaged rack restarted");
+        rebooted.cooler=true;
+        for (long tick=10;tick<=4000;tick+=5) rebooted.step(tick);
+        h.assertTrue(!rebooted.powered() && rebooted.heat==0 && !rebooted.startColdBoot(4000),"Cooling cleared the latch or damage");
+        rebooted.controllerDamaged=false;
+        h.assertTrue(rebooted.startColdBoot(4000),"Repaired rack cannot cold boot");
+        long end=4000+RackVM.SELF_TEST_TICKS;
+        var restored=ServerJobs.decode(ServerJobs.encode(rebooted));
+        h.assertTrue(!restored.startColdBoot(4001),"Duplicate cold boot accepted");
+        restored.step(end-1);
+        h.assertTrue(!restored.powered() && restored.jobs[0].cycles==cycles,"POST completed early");
+        restored.step(end);
+        h.assertTrue(restored.powered() && restored.jobs[0].cycles==cycles+1,"POST did not resume checkpoint");
+        h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void installedHeatsinkHandlesSustainedLoad(GameTestHelper h) {
+        var vm=new RackVM(); vm.cooler=true; vm.gpu=48;
+        for (int i=0;i<RackVM.SLOTS;i++) vm.submit(i,"every 1; add 1",0);
+        for (long now=0;now<16000;now+=5) vm.step(now);
+        h.assertTrue(vm.powered() && vm.heat<=RackVM.SLOTS && vm.jobs[0].cycles==800,"Cooled rack tripped or throttled");
+        h.succeed();
+    }
 }

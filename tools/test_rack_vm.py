@@ -91,7 +91,7 @@ def main():
         dest = Path(temp)
         check = dest / "RackCheck.java"
         check.write_text(CHECK, encoding="utf-8")
-        subprocess.run(["javac", "--release", "21", "-encoding", "UTF-8", "-d", temp, str(SOURCE), str(check)], check=True)
+        subprocess.run(["javac", "--release", "21", "-encoding", "UTF-8", "-d", temp, str(SOURCE), str(SOURCE.with_name("ScriptSandbox.java")), str(check)], check=True)
         subprocess.run(["java", "-cp", temp, "unsa.st.com.system.RackCheck"], check=True)
 
 

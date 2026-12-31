@@ -124,3 +124,7 @@ python3 tools/test_rack_vm.py
 ```
 
 独立 VM 测试直接编译生产 `RackVM.java`，要求 JDK 21+，无需启动 Minecraft。GameTest 覆盖完整 NBT 往返、刷入复用、现实时间结算、硬件门槛、失败隔离、异常断点隔离、调度游标与替换机器身份。客户端实际画面、触控与多人交互仍需要游戏内验收，不能由这些测试代替。
+
+### Server thermal protection
+
+Running jobs add heat to the shared rack. Install a crafted Server Heatsink via the rack screen to dissipate it. An overheat trip disables jobs and redstone output and stays latched after the rack cools. High-load trips can damage the controller; after cooling, use Repair with an Advanced Circuit. Then press Cold boot to start a 12,000-server-tick deep self-test (ten minutes at 20 TPS). Jobs preserve their checkpoints; invalid saved cursors or caches larger than the installed hardware are paused after POST. The trip, damage and POST deadline persist in the world save. Background heat processing does not keep chunks loaded.

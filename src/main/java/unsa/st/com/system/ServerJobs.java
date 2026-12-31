@@ -17,7 +17,7 @@ public final class ServerJobs extends SavedData {
     final RackGrid grid = new RackGrid();
     private boolean hasJobs(BlockPos pos) {
         var entry=entries.get(pos.asLong());
-        return entry!=null && entry.vm.count()!=0;
+        return entry!=null && (entry.vm.count()!=0 || entry.vm.cooler || entry.vm.tripped || entry.vm.heat!=0);
     }
     private void detach(RackGrid.Node old, long now) {
         var bank=entries.remove(old.root.asLong());
@@ -110,6 +110,9 @@ public final class ServerJobs extends SavedData {
     static CompoundTag encode(RackVM vm) {
         var item=new CompoundTag(); item.putInt("SSD",vm.ssd);
         item.putInt("Cursor", vm.cursor());
+        item.putInt("Heat",vm.heat); item.putBoolean("Cooler",vm.cooler);
+        item.putBoolean("ThermalTrip",vm.tripped); item.putBoolean("ControllerDamaged",vm.controllerDamaged);
+        item.putLong("SelfTestUntil",vm.selfTestUntil);
         item.putInt("GPU", vm.gpu); item.putInt("RAM", vm.ram); item.putInt("Signal", vm.signal);
         for (int i = 0; i < RackVM.SLOTS; i++) {
             RackVM.Job j = vm.jobs[i]; if (j == null) continue;
@@ -117,6 +120,12 @@ public final class ServerJobs extends SavedData {
             t.putString("Program", j.source); t.putBoolean("Paused", j.paused); t.putLong("Next", j.next);
             t.putInt("PC", j.pc); t.putLong("Value", j.value); t.putLong("Cycles", j.cycles);
             t.putInt("Errors", j.errors); t.putString("Log", j.last); t.putLongArray("Cache", j.memory.clone());
+            var sandbox = new CompoundTag(); sandbox.putUUID("Id",j.sandbox.id());
+            sandbox.putString("Cwd",j.sandbox.cwd()); var files=new ListTag();
+            j.sandbox.files().forEach((path,content) -> {
+                var f=new CompoundTag(); f.putString("Path",path); f.putString("Content",content); files.add(f);
+            });
+            sandbox.put("Files",files); t.put("Sandbox",sandbox);
             item.put("Job" + i, t);
         }
         return item;
@@ -126,6 +135,10 @@ public final class ServerJobs extends SavedData {
         vm.gpu = Math.clamp(item.getInt("GPU"), 0, 48); vm.ram = Math.clamp(item.getInt("RAM"), 0, 12288);
         vm.signal = Math.clamp(item.getInt("Signal"), 0, 15);
         vm.restoreCursor(item.getInt("Cursor"));
+        vm.heat=Math.clamp(item.getInt("Heat"),0,RackVM.HEAT_LIMIT);
+        vm.cooler=item.getBoolean("Cooler"); vm.controllerDamaged=item.getBoolean("ControllerDamaged");
+        vm.tripped=item.getBoolean("ThermalTrip") || vm.controllerDamaged || vm.heat==RackVM.HEAT_LIMIT;
+        vm.selfTestUntil=vm.tripped && !vm.controllerDamaged ? Math.max(0,item.getLong("SelfTestUntil")) : 0;
         for (int i = 0; i < RackVM.SLOTS; i++) {
             if (!item.contains("Job" + i)) continue;
             var t = item.getCompound("Job" + i);
@@ -136,6 +149,21 @@ public final class ServerJobs extends SavedData {
                 j.last = t.getString("Log"); j.memory = t.getLongArray("Cache");
                 if (j.memory.length > RackVM.MAX_CACHE) j.memory = Arrays.copyOf(j.memory,RackVM.MAX_CACHE);
                 if (j.last.length() > 256) j.last = j.last.substring(0,256);
+                if (t.contains("Sandbox",Tag.TAG_COMPOUND)) {
+                    var sandbox=t.getCompound("Sandbox");
+                    boolean valid=sandbox.hasUUID("Id");
+                    if (valid) {
+                        j.sandbox=new ScriptSandbox.State(sandbox.getUUID("Id"));
+                        var files=sandbox.getList("Files",Tag.TAG_COMPOUND);
+                        if (files.size()>ScriptSandbox.MAX_FILES) valid=false;
+                        for (int f=0;valid && f<files.size();f++) {
+                            var file=files.getCompound(f);
+                            valid=j.sandbox.restoreFile(file.getString("Path"),file.getString("Content"));
+                        }
+                        j.sandbox.restoreCwd(sandbox.getString("Cwd"));
+                    }
+                    if (!valid) { j.paused=true; j.last="SANDBOX CHECKPOINT"; }
+                }
                 j.restoreCheckpoint(t.getInt("PC"));
             } catch (IllegalArgumentException invalid) {
                 unsa.st.com.ShortcutTerminal.LOGGER.warn("Invalid ST job {} at {}", i, item.getLong("Pos"));

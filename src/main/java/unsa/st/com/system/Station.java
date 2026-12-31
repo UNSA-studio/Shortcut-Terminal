@@ -135,7 +135,7 @@ public final class Station extends BlockEntity implements MenuProvider {
         }
         if (level.getGameTime() % 10 != 0) return;
         var runtime = ServerJobs.get((ServerLevel)level).refresh(st);
-        int next = runtime == null ? 0 : runtime.signal;
+        int next = runtime == null || !runtime.powered() ? 0 : runtime.signal;
         if (next != st.signal) {
             st.signal = next;
             level.updateNeighborsAt(pos, state.getBlock());
