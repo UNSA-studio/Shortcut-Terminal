@@ -79,7 +79,7 @@ public final class ServerJobs extends SavedData {
         }
     }
     public static void tick(LevelTickEvent.Post e) {
-        if (e.getLevel() instanceof ServerLevel level && level.getGameTime() % 2 == 0) get(level).pulse(level);
+        if (e.getLevel() instanceof ServerLevel level && level.getGameTime() % 5 == 0) get(level).pulse(level);
     }
     private void pulse(ServerLevel level) {
         int budget=Math.min(64,entries.size());
@@ -95,7 +95,7 @@ public final class ServerJobs extends SavedData {
             }
             if (n!=null && grid.settle(n.root,now)) grid.pool(n).apply(entry.vm);
             entries.putLast(key,entry);
-            entry.vm.step(now);
+            entry.vm.step(level.getGameTime(), now);
             setDirty();
         }
     }

@@ -59,18 +59,18 @@ public class SystemTests {
         var data=ServerJobs.get(h.getLevel()); RackVM vm=data.find(st,true);
         vm.submit(0,"every 1; add 1; store 20; signal $; echo $",0);
         vm.submit(1,"every 1; add 1; echo $",0);
-        vm.step(0); vm.step(50);
+        vm.step(0); vm.step(5);
         h.assertTrue(vm.jobs[0].errors==1 && vm.jobs[1].cycles==1,"Failed task blocked another job");
         var regs=h.getLevel().registryAccess(); var nbt=data.save(new CompoundTag(),regs);
         RackVM restored=ServerJobs.load(nbt,regs).refresh(st);
-        h.assertTrue(restored.jobs[0].pc==1 && restored.jobs[0].next==1000,"Lost retry checkpoint");
+        h.assertTrue(restored.jobs[0].pc==1 && restored.jobs[0].next==20,"Lost retry checkpoint");
         st.storage.setItem(0,new ItemStack(GPU.get())); st.storage.setItem(1,new ItemStack(GPU.get()));
         st.storage.setItem(4,new ItemStack(ModItems.RAM_MODULES.get(2).get()));
         st.storage.setItem(5,new ItemStack(ModItems.RAM_MODULES.get(2).get()));
         h.assertTrue(vm.ram==8 && vm.gpu==2 && vm.lanes()>1 && vm.ops()>2 && vm.cache()>20,"Hardware stacking");
-        restored.gpu=vm.gpu; restored.ram=vm.ram; restored.step(20000);
+        restored.gpu=vm.gpu; restored.ram=vm.ram; restored.step(20);
         h.assertTrue(restored.signal==1 && restored.jobs[0].cycles==1 && restored.jobs[0].memory[20]==1,"Retry replayed earlier side effects");
-        restored.step(40000);
+        restored.step(40);
         h.assertTrue(restored.signal==2,"Recurring task stopped");
         data.remove(st); h.assertTrue(data.refresh(st)==null,"Detached job survived removal");
         h.succeed();
@@ -83,9 +83,9 @@ public class SystemTests {
         vm.step(0);
         var regs=h.getLevel().registryAccess(); var saved=data.save(new CompoundTag(),regs);
         RackVM copy=ServerJobs.load(saved,regs).refresh(st);
-        h.assertTrue(copy.jobs[0].pc==2 && copy.jobs[0].next==2000 && copy.jobs[0].value==1,"Wait checkpoint lost");
-        copy.step(1999); h.assertTrue(copy.jobs[0].value==1,"Wait was skipped after reload");
-        copy.step(2000);
+        h.assertTrue(copy.jobs[0].pc==2 && copy.jobs[0].next==40 && copy.jobs[0].value==1,"Wait checkpoint lost");
+        copy.step(39); h.assertTrue(copy.jobs[0].value==1,"Wait was skipped after reload");
+        copy.step(40);
         h.assertTrue(copy.jobs[0].value==11 && copy.jobs[0].cycles==1,"Reload replayed completed side effects");
         var checkpoint=saved.getList("Servers",10).getCompound(0).getCompound("Job0");
         for (int pc : new int[]{-1,64,Integer.MAX_VALUE}) {
@@ -93,8 +93,8 @@ public class SystemTests {
             RackVM corrupt=ServerJobs.load(saved,regs).refresh(st);
             var job=corrupt.jobs[0]; long value=job.value;
             h.assertTrue(job.paused && job.last.equals("CHECKPOINT"),"Corrupt checkpoint was not quarantined");
-            corrupt.step(1000000); h.assertTrue(job.value==value,"Corrupt task ran automatically");
-            job.resume(1000000); corrupt.step(1000000);
+            corrupt.step(1000); h.assertTrue(job.value==value,"Corrupt task ran automatically");
+            job.resume(1000); corrupt.step(1000);
             h.assertTrue(job.value==value && job.cycles==1,"Corrupt checkpoint replayed side effects");
         }
         h.succeed();
@@ -102,20 +102,18 @@ public class SystemTests {
     @GameTest(template="empty")
     public static void rackRoundRobinSurvivesReload(GameTestHelper h) {
         h.setBlock(POS,RACK.get()); Station st=h.getBlockEntity(POS); st.serverOS=true;
-        var data=new ServerJobs(); RackVM vm=data.find(st,true);
-        vm.cooler=true;
+        var data=new ServerJobs(); RackVM vm=data.find(st,true); vm.cooler=true;
         for (int i=0;i<RackVM.SLOTS;i++) vm.submit(i,"every 1; add 1; echo $",0);
         vm.step(0);
         var regs=h.getLevel().registryAccess();
         var loaded=ServerJobs.load(data.save(new CompoundTag(),regs),regs);
-        RackVM copy=loaded.refresh(st);
+        RackVM copy=loaded.refresh(st); copy.cooler=true;
         h.assertTrue(copy.cursor()==vm.cursor() && copy.cursor()==1,"Scheduler cursor was not saved");
-        copy.cooler=true;
-        for (long now=1000;now<=30000;now+=1000) copy.step(now);
-        for (var job:copy.jobs) h.assertTrue(job.cycles>=copy.jobs[0].cycles && job.cycles>0,"Restart starved a task");
+        for (long now=5;now<80;now+=5) copy.step(now);
+        for (var job:copy.jobs) h.assertTrue(job.cycles==1,"Restart starved a task");
         RackVM fast=new RackVM(); fast.gpu=4; fast.ram=1024; fast.cooler=true;
         for (int i=0;i<RackVM.SLOTS;i++) fast.submit(i,"every 1; add 1; echo $",0);
-        for (long now=0;now<=8000;now+=1000) fast.step(now);
+        for (long now=0;now<80;now+=5) fast.step(now);
         for (var job:fast.jobs) h.assertTrue(job.cycles>=copy.jobs[0].cycles,"GPU/RAM did not accelerate work");
         h.assertTrue(fast.cache()==2120 && fast.lanes()==16,"Hardware caps changed");
         h.succeed();
@@ -225,10 +223,10 @@ public class SystemTests {
         var id=vm.jobs[0].sandbox.id();
         var restored=ServerJobs.decode(ServerJobs.encode(vm));
         h.assertTrue(restored.jobs[0].sandbox.id().equals(id) && restored.jobs[0].pc==2,"Lost UUID or program counter");
-        restored.step(1999); h.assertTrue(restored.jobs[0].cycles==0,"Early resume");
-        restored.step(2000);
+        restored.step(39); h.assertTrue(restored.jobs[0].cycles==0,"Early resume");
+        restored.step(40);
         h.assertTrue(restored.jobs[0].paused && restored.jobs[0].cycles==1 && restored.jobs[0].last.equals("before\n"),"Lost file or repeated write");
-        restored.submit(1,"ps1;Get-Content note",2000); restored.step(2000);
+        restored.submit(1,"ps1;Get-Content note",40); restored.step(40);
         h.assertTrue(restored.jobs[1].last.equals("No such virtual file"),"Cross-script file leak");
         h.succeed();
     }
@@ -249,29 +247,27 @@ public class SystemTests {
     @GameTest(template="empty")
     public static void thermalTripPersistsAndRequiresColdBoot(GameTestHelper h) {
         var vm=new RackVM(); vm.gpu=1;
-        vm.heat=RackVM.HEAT_LIMIT-100;
+        vm.heat=RackVM.HEAT_LIMIT-3;
         vm.submit(0,"every 1; add 1; signal 10",0);
-        for (long t=0;t<=2000;t+=1000) vm.step(t);
-        h.assertTrue(vm.tripped && !vm.controllerDamaged && vm.signal==0,"Thermal trip did not cut power");
+        long wall=0;
+        vm.step(0,wall);
+        h.assertTrue(vm.tripped && vm.controllerDamaged && vm.signal==0,"Thermal trip did not cut power");
         var rebooted=ServerJobs.decode(ServerJobs.encode(vm));
         var job=rebooted.jobs[0];
         long cycles=job.cycles;
-        rebooted.step(5);
-        h.assertTrue(job.cycles==cycles && !rebooted.startColdBoot(5),"Hot or damaged rack restarted");
-        var fastFail=new RackVM(); fastFail.heat=RackVM.HEAT_LIMIT-40; fastFail.gpu=42;
-        fastFail.submit(0,"every 1; add 1",0); fastFail.step(0);
-        h.assertTrue(fastFail.tripped && fastFail.controllerDamaged,"High power trip did not damage controller");
+        rebooted.step(5,100);
+        h.assertTrue(job.cycles==cycles && !rebooted.startColdBoot(100),"Hot or damaged rack restarted");
         rebooted.cooler=true;
-        for (long t=10;t<=4_000_000;t+=50) rebooted.step(t);
-        h.assertTrue(!rebooted.powered() && rebooted.heat==0 && !rebooted.startColdBoot(4_000_000),"Cooling cleared the latch or damage");
+        for (long tick=10,time=150;tick<=1200;tick+=5,time+=50) rebooted.step(tick,time);
+        h.assertTrue(!rebooted.powered() && rebooted.heat==0 && !rebooted.startColdBoot(12150),"Cooling cleared the latch or damage");
         rebooted.controllerDamaged=false;
-        h.assertTrue(rebooted.startColdBoot(4_000_000),"Repaired rack cannot cold boot");
-        long end=4_000_000+RackVM.SELF_TEST_MS;
+        h.assertTrue(rebooted.startColdBoot(12150),"Repaired rack cannot cold boot");
+        long end=12150+RackVM.SELF_TEST_MS;
         var restored=ServerJobs.decode(ServerJobs.encode(rebooted));
-        h.assertTrue(!restored.startColdBoot(4_000_001),"Duplicate cold boot accepted");
-        restored.step(end-1);
+        h.assertTrue(!restored.startColdBoot(end-500),"Duplicate cold boot accepted");
+        restored.step(1300,end-1);
         h.assertTrue(!restored.powered() && restored.jobs[0].cycles==cycles,"POST completed early");
-        restored.step(end);
+        restored.step(1300,end);
         h.assertTrue(restored.powered() && restored.jobs[0].cycles==cycles+1,"POST did not resume checkpoint");
         h.succeed();
     }
@@ -279,8 +275,8 @@ public class SystemTests {
     public static void installedHeatsinkHandlesSustainedLoad(GameTestHelper h) {
         var vm=new RackVM(); vm.cooler=true; vm.gpu=48;
         for (int i=0;i<RackVM.SLOTS;i++) vm.submit(i,"every 1; add 1",0);
-        for (long now=0;now<=16000;now+=1000) vm.step(now);
-        h.assertTrue(vm.powered() && vm.heat<=48*RackVM.SLOTS && vm.jobs[0].cycles>0,"Cooled rack tripped");
+        for (long now=0,time=0;now<16000;now+=5,time+=50) vm.step(now,time);
+        h.assertTrue(vm.powered() && vm.heat<=RackVM.SLOTS && vm.jobs[0].cycles==800,"Cooled rack tripped or throttled");
         h.succeed();
     }
 }

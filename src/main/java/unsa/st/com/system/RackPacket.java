@@ -34,7 +34,7 @@ public record RackPacket(int menu, int slot, int action, String text) implements
         }
         var vm=data.find(m.station,action==DEPLOY || action==COOLER);
         if (vm==null) { vm=new RackVM(); data.grid.pool(node).apply(vm); }
-        long now = wall;
+        long now = p.serverLevel().getGameTime();
         var job = vm.jobs[slot];
         int response = action;
         try {
@@ -49,12 +49,12 @@ public record RackPacket(int menu, int slot, int action, String text) implements
                 else if (consume(p, unsa.st.com.registry.ModItems.ADVANCED_CIRCUIT.get())) { vm.controllerDamaged=false; operation="Controller replaced; cold boot required"; }
                 else operation="Requires an advanced circuit";
             } else if (action == COLD_BOOT) {
-                operation = vm.startColdBoot(now) ? "Cold boot started: 10-minute self-test" : vm.thermalStatus(now);
+                operation = vm.startColdBoot(wall) ? "Cold boot started: 10-minute self-test" : vm.thermalStatus(wall);
             }
             if (operation != null) {
                 data.forgetEmpty(m.station);
                 data.setDirty();
-                ctx.reply(new RackPacket(menu,slot,STATUS,vm.thermalStatus(now)+"\n"+operation+"\n"));
+                ctx.reply(new RackPacket(menu,slot,STATUS,vm.thermalStatus(wall)+"\n"+operation+"\n"));
                 return;
             }
             if (action == DEPLOY) vm.submit(slot, text, now);
@@ -67,8 +67,8 @@ public record RackPacket(int menu, int slot, int action, String text) implements
             if (action >= DEPLOY) data.setDirty();
         } catch (IllegalArgumentException bad) { response = INVALID; }
         job = vm.jobs[slot];
-        String stats = vm.thermalStatus(now)+" | "+vm.modules+"×  G:"+vm.gpu+" R:"+vm.ram+"G S:"+vm.ssd+"G  "+vm.count()+"/16  ×"+vm.lanes()+" OPS "+vm.ops()+" MEM "+vm.cache();
-        String state = !vm.powered() ? vm.thermalStatus(now) : job == null ? "—" : (job.paused ? "II" : job.errors>0 ? "!"+job.errors : ">")+"  #"+job.cycles+"  L"+(job.pc+2)+"   "+Math.max(0,(job.next-now+999)/1000)+"s   "+job.last.replace("\n"," ").replace("\r"," ");
+        String stats = vm.thermalStatus(wall)+" | "+vm.modules+"×  G:"+vm.gpu+" R:"+vm.ram+"G S:"+vm.ssd+"G  "+vm.count()+"/16  ×"+vm.lanes()+" OPS "+vm.ops()+" MEM "+vm.cache();
+        String state = !vm.powered() ? vm.thermalStatus(wall) : job == null ? "—" : (job.paused ? "II" : job.errors>0 ? "!"+job.errors : ">")+"  #"+job.cycles+"  L"+(job.pc+2)+"   "+Math.max(0,(job.next-now+19)/20)+"s   "+job.last.replace("\n"," ").replace("\r"," ");
         if (vm.count()==0 && (action==DELETE || action==DEPLOY)) data.forgetEmpty(m.station);
         ctx.reply(new RackPacket(menu,slot,response,stats+"\n"+state+"\n"+(job==null || action!=LOAD ? "" : job.source)));
     }
