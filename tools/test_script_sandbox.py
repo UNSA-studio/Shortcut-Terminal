@@ -49,18 +49,18 @@ public final class SandboxCheck {
             String text=lang+"\n# comment\necho 'a;b' > note\nwait 2\ncat note";
             vm.submit(0,text,0); vm.step(0);
             var job=vm.jobs[0];
-            ok(job.pc==2 && job.next==40,"Wait checkpoint "+lang);
-            vm.step(39); ok(job.cycles==0,"Wait ran early");
-            vm.step(40); ok(job.paused && job.cycles==1 && job.last.equals("a;b\n"),"One-shot completion "+lang);
+            ok(job.pc==2 && job.next==2000,"Wait checkpoint "+lang);
+            vm.step(1999); ok(job.cycles==0,"Wait ran early");
+            vm.step(2000); ok(job.paused && job.cycles==1 && job.last.equals("a;b\n"),"One-shot completion "+lang);
             vm.step(1000); ok(job.cycles==1,"One-shot repeated");
             var id=job.sandbox.id(); job.restart(1000); vm.step(1000);
             ok(job.sandbox.id().equals(id),"Restart lost namespace");
         }
         RackVM recurring=new RackVM(); recurring.gpu=4;
         recurring.submit(0,"sh;every 1;echo x >> log;cat log",0);
-        recurring.step(0); recurring.step(20);
+        recurring.step(0); recurring.step(2000);
         ok(recurring.jobs[0].cycles==2 && recurring.jobs[0].last.equals("x\nx\n"),"Explicit recurrence");
-        recurring.submit(1,"cmd;@echo off;type /etc/passwd",0); recurring.step(20);
+        recurring.submit(1,"cmd;@echo off;type /etc/passwd",0); recurring.step(2000);
         ok(recurring.jobs[1].last.equals(ScriptSandbox.DENIED),"Denial text in VM");
         var previous=recurring.jobs[0];
         for (String bad:new String[]{"sh;echo 'unterminated","ps1;every 0;echo nope","cmd;","every 1;sandbox cat note"}) {

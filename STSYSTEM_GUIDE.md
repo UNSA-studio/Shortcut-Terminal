@@ -46,7 +46,7 @@
 
 - 最多 1024 字符；以换行或分号分隔，忽略空行。第一行为 `every 秒数`，随后 1～64 条指令。不支持注释、条件跳转或字符串变量。
 - `every` 的范围为 1～86400 秒，表示一轮完成后的等待时间，不是固定墙钟启动频率。`wait` 会额外增加本轮执行时间。
-- 运行时间按游戏 tick 计，20 tick = 1 秒；低 TPS、负载与轮转调度会使实际墙钟时间更长。
+- 等待、周期与重试按现实时间（毫秒）计算；低 TPS、负载和轮转调度可能晚一点运行，但不会把 1 秒拉长。
 - 每个任务有一个独立的 64 位有符号整数累加器 `$`，初始为 0。加减乘按 Java long 溢出回绕。缓存按任务隔离，以 0 为起始地址。
 
 | 指令 | 含义 |
@@ -99,7 +99,7 @@ echo recovered=$
   - 每通道指令预算：`2 + 4G + T`；
   - 每个任务缓存单元数：`8 + 2R + 16G`。
 - 当前硬件上限为 4 GPU、4 条 RAM（最多 1024 GB 总 RAM），单任务缓存上限 2120 个 long 单元。
-- 维度调度器每 5 tick 公平轮转最多 64 台已登记 Server，规模很大时执行间隔会增加。
+- 调度器每 2 tick 检查到期的 Server，每次最多 64 台公平轮转；重启只从断点续跑，不追补停机时错过的轮次。
 
 ## 合成表
 
@@ -127,4 +127,4 @@ python3 tools/test_rack_vm.py
 
 ### Server thermal protection
 
-Running jobs add heat to the shared rack. Install a crafted Server Heatsink via the rack screen to dissipate it. An overheat trip disables jobs and redstone output and stays latched after the rack cools. High-load trips can damage the controller; after cooling, use Repair with an Advanced Circuit. Then press Cold boot to start a 12,000-server-tick deep self-test (ten minutes at 20 TPS). Jobs preserve their checkpoints; invalid saved cursors or caches larger than the installed hardware are paused after POST. The trip, damage and POST deadline persist in the world save. Background heat processing does not keep chunks loaded.
+Running jobs add heat to the shared rack. Install a crafted Server Heatsink via the rack screen to dissipate it. An overheat trip disables jobs and redstone output and stays latched after the rack cools. High-load trips can damage the controller; after cooling, use Repair with an Advanced Circuit. Then press Cold boot to start a ten-minute real-time deep self-test. Jobs preserve their checkpoints; invalid saved cursors or caches larger than the installed hardware are paused after POST. The trip, damage and POST deadline persist in the world save. Background heat processing does not keep chunks loaded.

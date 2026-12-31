@@ -10,7 +10,8 @@ public final class RackVM {
     public int gpu, ram, signal, ssd, modules = 1;
     public static final int MAX_CACHE = 8 + 12 * (1024 * 2 + 4 * 16);
     private int cursor;
-    static final int HEAT_LIMIT = 12000, MAX_RESTART_HEAT = 2000, SELF_TEST_TICKS = 10 * 60 * 20;
+    static final int HEAT_LIMIT = 12000, MAX_RESTART_HEAT = 2000;
+    static final long SELF_TEST_MS = 10 * 60 * 1000L;
     int heat;
     boolean cooler, tripped, controllerDamaged;
     long selfTestUntil;
@@ -18,11 +19,11 @@ public final class RackVM {
     boolean powered() { return !tripped; }
     boolean startColdBoot(long now) {
         if (!tripped || controllerDamaged || heat > MAX_RESTART_HEAT || selfTestUntil != 0) return false;
-        selfTestUntil = now + SELF_TEST_TICKS;
+        selfTestUntil = now + SELF_TEST_MS;
         return true;
     }
     String thermalStatus(long now) {
-        if (selfTestUntil != 0) return "POST " + Math.max(0,(selfTestUntil-now+19)/20) + "s";
+        if (selfTestUntil != 0) return "POST " + Math.max(0,(selfTestUntil-now+999)/1000) + "s";
         if (controllerDamaged) return "OVERHEAT: controller damaged";
         if (tripped) return heat > MAX_RESTART_HEAT ? "OVERHEAT: cooling down" : "OFF: cold boot required";
         return (cooler ? "HS OK" : "NO HS") + " " + (100 * heat / HEAT_LIMIT) + "%";
@@ -41,9 +42,10 @@ public final class RackVM {
         jobs[slot] = fresh;
     }
     public void step(long now) {
-        long elapsed = thermalSample < 0 ? 0 : Math.clamp(now - thermalSample, 0L, 20L);
+        long elapsed = thermalSample < 0 ? 0 : (now >= thermalSample ? Math.min(now - thermalSample, 60_000L) : 0);
         thermalSample = now;
-        if (tripped || cooler) heat = Math.max(0, heat - (int)elapsed * (cooler ? 4 : 1));
+        long cool = elapsed * (cooler ? 8 : 2) / 1000L;
+        if (tripped || cooler) heat = Math.max(0, heat - (int)Math.min(HEAT_LIMIT, cool));
         if (tripped) {
             if (selfTestUntil == 0 || now < selfTestUntil) return;
             selfTestUntil = 0;
@@ -54,6 +56,9 @@ public final class RackVM {
                 job.last = "POST: cache exceeds installed RAM";
             }
             tripped = false;
+            for (Job job : jobs) if (job != null && !job.paused) {
+                job.next = Math.max(job.next, now);
+            }
         }
         // A round-robin slot gets at most one slice even when it is the only job.
         int free = lanes();
@@ -63,7 +68,7 @@ public final class RackVM {
             if (j == null || j.paused || j.next > now) continue;
             free--;
             j.run(this, now);
-            heat = Math.min(HEAT_LIMIT, heat + (cooler ? 1 : 3));
+            heat = Math.min(HEAT_LIMIT, heat + (cooler ? 15 : 45));
             if (heat == HEAT_LIMIT) {
                 tripped = true;
                 // Multi-lane/high-power loads can damage the controller on a thermal trip.
@@ -147,15 +152,15 @@ public final class RackVM {
                             String result = ScriptSandbox.execute(sandbox,arg);
                             if (!result.isEmpty()) last = result.substring(0,Math.min(256,result.length()));
                         }
-                        case "wait" -> { pc++; errors = 0; next = now + 20L * seconds(arg); return; }
+                        case "wait" -> { pc++; errors = 0; next = now + 1000L * seconds(arg); return; }
                     }
                     pc++; errors = 0;
                 }
-                if (pc == code.length) { cycles++; pc = 0; next = now + period * 20L; if (once) paused = true; }
+                if (pc == code.length) { cycles++; pc = 0; next = now + period * 1000L; if (once) paused = true; }
             } catch (ArithmeticException | IllegalStateException fault) {
                 // Retry only the failed instruction, never replay prior side effects.
                 errors = Math.min(20, errors + 1);
-                next = now + 20L * Math.min(300, 1 << Math.min(errors - 1, 9));
+                next = now + 1000L * Math.min(300, 1 << Math.min(errors - 1, 9));
                 last = "L" + (pc+2) + ": " + (fault instanceof ArithmeticException ? "DIV/0" : "RAM");
             }
         }

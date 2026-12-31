@@ -34,7 +34,7 @@ public record RackPacket(int menu, int slot, int action, String text) implements
         }
         var vm=data.find(m.station,action==DEPLOY || action==COOLER);
         if (vm==null) { vm=new RackVM(); data.grid.pool(node).apply(vm); }
-        long now = p.serverLevel().getGameTime();
+        long now = wall;
         var job = vm.jobs[slot];
         int response = action;
         try {
@@ -68,7 +68,7 @@ public record RackPacket(int menu, int slot, int action, String text) implements
         } catch (IllegalArgumentException bad) { response = INVALID; }
         job = vm.jobs[slot];
         String stats = vm.thermalStatus(now)+" | "+vm.modules+"×  G:"+vm.gpu+" R:"+vm.ram+"G S:"+vm.ssd+"G  "+vm.count()+"/16  ×"+vm.lanes()+" OPS "+vm.ops()+" MEM "+vm.cache();
-        String state = !vm.powered() ? vm.thermalStatus(now) : job == null ? "—" : (job.paused ? "II" : job.errors>0 ? "!"+job.errors : ">")+"  #"+job.cycles+"  L"+(job.pc+2)+"   "+Math.max(0,(job.next-now+19)/20)+"s   "+job.last.replace("\n"," ").replace("\r"," ");
+        String state = !vm.powered() ? vm.thermalStatus(now) : job == null ? "—" : (job.paused ? "II" : job.errors>0 ? "!"+job.errors : ">")+"  #"+job.cycles+"  L"+(job.pc+2)+"   "+Math.max(0,(job.next-now+999)/1000)+"s   "+job.last.replace("\n"," ").replace("\r"," ");
         if (vm.count()==0 && (action==DELETE || action==DEPLOY)) data.forgetEmpty(m.station);
         ctx.reply(new RackPacket(menu,slot,response,stats+"\n"+state+"\n"+(job==null || action!=LOAD ? "" : job.source)));
     }
