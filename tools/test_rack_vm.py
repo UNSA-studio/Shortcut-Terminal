@@ -21,12 +21,12 @@ public final class RackCheck {
         RackVM vm = new RackVM();
         vm.submit(0,"every 1; add 1; store 20; signal $; echo $",0);
         vm.submit(1,"every 1; add 1; echo $",0);
-        vm.step(0); vm.step(50);
-        ok(vm.jobs[0].pc==1 && vm.jobs[0].value==1 && vm.jobs[0].next==2000,"Retry checkpoint");
+        vm.step(0); vm.step(5);
+        ok(vm.jobs[0].pc==1 && vm.jobs[0].value==1 && vm.jobs[0].next==20,"Retry checkpoint");
         ok(vm.jobs[1].cycles==1,"Failure blocked another task");
-        vm.gpu=2; vm.ram=8; vm.step(2000);
+        vm.gpu=2; vm.ram=8; vm.step(20);
         ok(vm.jobs[0].cycles==1 && vm.jobs[0].value==1 && vm.jobs[0].memory[20]==1 && vm.signal==1,"Retry replayed side effects");
-        vm.step(4000);
+        vm.step(40);
         ok(vm.jobs[0].value==2 && vm.signal==2,"Recurring task stopped");
         System.out.println("PASS independent retry, cache expansion, redstone and recurrence");
 
@@ -40,7 +40,7 @@ public final class RackCheck {
         original.paused=true;
         long before=original.value; vm.step(100);
         ok(original.value==before,"Paused task ran");
-        original.resume(100000); vm.step(100000);
+        original.resume(100); vm.step(100);
         ok(original.value==before+1,"Resume failed");
         System.out.println("PASS input limits, atomic deployment and pause/resume");
 
@@ -48,10 +48,10 @@ public final class RackCheck {
         waiting.submit(0,"every 1\n  \nadd 1\nwait 2\nadd 10\necho $",0);
         waiting.step(0);
         RackVM.Job job=waiting.jobs[0];
-        ok(job.pc==2 && job.next==2000 && job.value==1,"Wait checkpoint");
-        waiting.step(1999);
+        ok(job.pc==2 && job.next==40 && job.value==1,"Wait checkpoint");
+        waiting.step(39);
         ok(job.pc==2 && job.value==1,"Wait ignored");
-        waiting.step(2000);
+        waiting.step(40);
         ok(job.value==11 && job.cycles==1 && job.last.equals("11"),"Wait repeated earlier instructions");
         for (int pc : new int[]{-1,65,Integer.MAX_VALUE,Integer.MIN_VALUE}) {
             job.paused=false; before=job.value;
@@ -67,12 +67,12 @@ public final class RackCheck {
         System.out.println("PASS multi-line input, wait and fail-safe checkpoint validation");
 
         RackVM slow=new RackVM(), fast=new RackVM();
-        fast.gpu=4; fast.ram=1024; fast.cooler=true;
+        fast.gpu=4; fast.ram=1024;
         for (int i=0;i<RackVM.SLOTS;i++) {
             slow.submit(i,"every 1; add 1; echo $",0);
             fast.submit(i,"every 1; add 1; echo $",0);
         }
-        for (long now=0;now<160_000;now+=1000) { slow.step(now); fast.step(now); }
+        for (long now=0;now<1600;now+=5) { slow.step(now); fast.step(now); }
         for (int i=0;i<RackVM.SLOTS;i++) {
             ok(slow.jobs[i].cycles==slow.jobs[0].cycles && slow.jobs[i].cycles>0,"Basic task starved");
             ok(fast.jobs[i].cycles==fast.jobs[0].cycles && fast.jobs[i].cycles>slow.jobs[i].cycles,"Hardware did not accelerate tasks");
