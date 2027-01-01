@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Shortcut Terminal · 硬件模型</title><style>*{box-sizing:border-box}body{background:#10171e;color:#e7edf2;font:15px system-ui;margin:0}main{max-width:1060px;margin:auto;padding:20px}h1{margin:6px 0}small{color:#85e5c8}canvas{width:100%;height:clamp(310px,65vh,620px);display:block;background:#18232e;border:1px solid #354550;border-radius:12px;touch-action:none;cursor:grab;margin:15px 0}nav{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}button{color:#e7edf2;background:#23313d;border:1px solid #52616c;border-radius:5px;padding:8px 12px;font:inherit}select{background:#23313d;color:#e7edf2;border:1px solid #52616c;border-radius:5px;padding:8px}button[aria-pressed=true]{background:#205547;border-color:#66bca8}p{color:#b6c3cc}</style><main><small>SHORTCUT TERMINAL / HARDWARE</small><h1 id=title>R6 六槽服务器</h1><p id=desc></p><nav id=models></nav><canvas aria-label='可转动的硬件三维模型'></canvas><nav id=views></nav><nav id=bays></nav><nav id=config></nav><p id=status>单指旋转、双指缩放。</p></main><script>
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Shortcut Terminal · 硬件模型</title><style>*{box-sizing:border-box}body{background:#10171e;color:#e7edf2;font:15px system-ui;margin:0}main{max-width:1060px;margin:auto;padding:20px}h1{margin:6px 0}small{color:#85e5c8}canvas{width:100%;height:clamp(310px,65vh,620px);display:block;background:radial-gradient(ellipse 35% 7% at 50% 83%,#0b141cbb,transparent),radial-gradient(ellipse at 52% 34%,#43525e 0%,#273542 57%,#192732 100%);border:1px solid #354550;border-radius:12px;touch-action:none;cursor:grab;margin:15px 0}nav{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}button{color:#e7edf2;background:#23313d;border:1px solid #52616c;border-radius:5px;padding:8px 12px;font:inherit}select{background:#23313d;color:#e7edf2;border:1px solid #52616c;border-radius:5px;padding:8px}button[aria-pressed=true]{background:#205547;border-color:#66bca8}p{color:#b6c3cc}</style><main><small>SHORTCUT TERMINAL / HARDWARE</small><h1 id=title>R6 六槽服务器</h1><p id=desc></p><nav id=models></nav><canvas aria-label='可转动的硬件三维模型'></canvas><nav id=views></nav><nav id=bays></nav><nav id=config></nav><p id=status>单指旋转、双指缩放。</p></main><script>
 'use strict';
 const cv=document.querySelector('canvas'),gl=cv.getContext('webgl',{depth:true,antialias:true});
 const $=s=>document.getElementById(s);
@@ -186,13 +186,15 @@ function tray(x,y,z,ram,heatsink,highlight=-1,disks=0,closed=true,unit=standalon
  for(let i=0;i<2;i++){const zz=.66+i*4.65;
   part(6.08,.30,zz,4.84,.09,4.22,'dark');for(const xx of [6.08,10.75])part(xx,.39,zz,.17,.29,4.22,'steel');
   part(6.47,.39,zz+.17,3.93,.31,.25,'black');for(let k=0;k<9;k++)part(6.66+k*.18,.70,zz+.24,.09,.027,.14,'gold');
-  if(i<disks){part(6.45,.39,zz+.43,4.06,.52,3.46,'metal');part(6.58,.91,zz+.55,3.80,.08,3.22,'steel');part(7.11,.99,zz+1.15,2.75,.025,1.86,'label');for(let k=0;k<9;k++)part(7.35+k*.21,1.015,zz+1.58,.08,.018,.80,'dark');}
+  if(i<disks)place(()=>ssdModel(i?'violet':'blue'),x+8.47,y+.39,z+zz+2.15,.92,.83,.56);
   for(const xx of [6.31,10.53])part(xx,.39,zz+3.91,.21,.16,.16,'steel');
  }
  // Power stage and signal traces terminate at the board connectors.
  for(let i=0;i<5;i++){part(2.96+i*.44,.30,2.10,.25,.23,.32,'black');part(2.98+i*.44,.30,2.53,.18,.35,.22,'metal');part(.72+i*.12,.30,7.30,.045,.022,1.29,'gold');part(.72+i*.12,.30,8.59,4.85-i*.12,.022,.045,'gold');}
  part(3.59,.36,0,4.24,.27,.48,'black');for(let j=0;j<12;j++)part(3.78+j*.32,.63,.06,.16,.034,.32,'gold');
- part(4.11,.59,10.46,3.22,.25,.14,'steel');for(let j=0;j<9;j++)part(.45+j*.35,.59,10.46,.16,.19,.025,'hole');
+ place(()=>bevel(-1.61,0,0,3.22,.34,.128,.09,'steel'),x+5.72,y+.54,z+10.46,1,1,1);
+ part(4.42,.654,10.59,2.60,.091,.008,'dark');
+ for(const dx of [3.87,7.41])part(dx,.56,10.48,.19,.28,.10,'metal');for(let j=0;j<9;j++)part(.45+j*.35,.59,10.46,.16,.19,.025,'hole');
  for(let j=0;j<2;j++)part(9.68+j*.44,.59,10.46,.20,.19,.055,j<disks?'led':'black');
  if(closed){
   // Segmented cover leaves real exhaust gaps over the heat sink.
@@ -204,17 +206,24 @@ function tray(x,y,z,ram,heatsink,highlight=-1,disks=0,closed=true,unit=standalon
  const eps=1e-6;
  for(const o of scene.slice(first))if(o.x<x-eps||o.y<y-eps||o.z<z-eps||o.x+o.w>x+cartridge.w+eps||o.y+o.h>y+cartridge.h+eps||o.z+o.d>z+cartridge.d+eps)throw Error('Cartridge exceeds its mechanical envelope');
 }
-function drive(x,y,z){
- b(x,y,z,3.52,.62,5.18,'metal');b(x+.12,y+.63,z+.15,3.28,.17,4.85,'steel');b(x+.45,y+.808,z+1.28,2.62,.031,2.9,'label');
- for(let j=0;j<8;j++)b(x+.66+j*.24,y+.847,z+2.04,.09,.021,1.02,'dark');
- b(x+.53,y+.10,z+5.19,2.4,.28,.19,'black');
+function drive(x,y,z){place(()=>ssdModel('blue'),x+1.76,y,z+2.59,.82,1.10,.89);}
+function cable(pts,y){
+ const layers=pts.map(([x,z],i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(i+1,pts.length-1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  return Array.from({length:12},(_,j)=>{const t=j*Math.PI/6,r=.135*Math.cos(t);return [x+dz/len*r,y+.094*Math.sin(t),z-dx/len*r]});
+ });rings(layers,'blue');
 }
+
 let slide=null; const travel=cartridge.d+.28;
 function server(){
  // Block-space budget: x/z -8..8; y 0..16. Nothing extends into a neighbor.
  const start=scene.length;
  b(-7.94,0,-7.94,15.88,.54,15.88,'dark');b(-7.85,.54,-7.84,.54,14.91,15.68,'metal');b(7.31,.54,-7.84,.54,14.91,15.68,'metal');b(-7.3,.55,-7.85,14.6,14.9,.45,'dark');
- b(-7.94,15.46,-7.94,15.88,.54,15.88,'metal');b(-6.9,1.14,-4.55,13.8,12.83,.24,'black');
+ bevel(-7.94,15.46,-7.94,15.88,.54,15.88,.28,'metal');
+ for(const x of [-7.36,7.06]){
+  b(x-.06,.91,7.86,.42,13.60,.09,'metal');
+  for(const y of [1.06,7.94,14.19])lathe(x+.15,y,[[7.948,.104],[7.985,.126]],'steel','z',12);
+ }
+ for(let lane=0;lane<5;lane++)for(let j=0;j<19;j++)b(1.60+j*.214,15.976,1.10+lane*.43,.113,.023,.22,'dark');b(-6.9,1.14,-4.55,13.8,12.83,.24,'black');
  b(-7.30,14.59,7.51,14.60,.85,.28,'dark');b(-6.27,14.78,7.80,5.74,.40,.12,'glass');b(-6.00,14.90,7.93,.32,.14,.06,'blue');
  b(4.51,14.70,7.80,.68,.64,.13,'steel');b(4.67,14.85,7.94,.36,.35,.04,installed.some(Boolean)?'led':'black');
  b(-7.30,.54,7.51,14.60,.70,.28,'dark');for(let j=0;j<2;j++)vent(-6.57,.65+j*.26,7.80,23,.57);
@@ -226,6 +235,11 @@ function server(){
   b(-7.28,y-shelfH,shelfEnd,14.56,shelfH,.14,'steel');
   for(const x of [-5.91,5.70])b(x,y,stop,.21,.20,shelfEnd-stop,'dark');
   b(-6.7,y,-4.30,13.4,.28,.11,'board');
+  for(const x of [-6.72,6.25]){
+   b(x,y+.06,7.945,.47,.24,.020,'steel');
+   for(let j=0;j<3;j++)b(x+.006+j*.15,y+.115,7.966,.092,.088,.018,j===0&&installed[i]?'led':'hole');
+  }
+  for(const x of [-5.86,5.72])for(let j=0;j<10;j++)b(x,y+.18,-3.6+j*1.08,.13,.047,.39,'metal');
   // Fixed bay cheeks cover the unused width without stretching the removable cartridge.
   const lip=cartridge.w/2,inner=7.32;
   b(-inner,y,-4.18,inner-lip,bayOpening.h,12.12,'dark');
@@ -239,14 +253,14 @@ function server(){
  for(let j=0;j<2;j++){const x=-6.68+7.14*j;b(x,1.77,-7.92,6.30,4.12,.062,'metal');b(x+.45,2.4,-7.985,2.25,1.23,.06,'hole');b(x+5.00,4.72,-7.985,.36,.30,.05,'blue');}
  for(const o of scene.slice(start))if(o.x< -8||o.z< -8||o.y<0||o.x+o.w>8.001||o.z+o.d>8.001||o.y+o.h>16.001)throw Error('Server mesh exceeds one block');
  // Moving tray is preview-only. Keep the cabinet and seated trays within the export bounds.
- if(slide){const i=slide.i;tray(-cartridge.w/2,1.48+(5-i)*2.20,7.97-cartridge.d+slide.offset,ramByBay[i],parts[i].sink,-1,disksByBay[i],true,parts[i]);}
+
 }
 function flasher(){
  b(-7.6,0,-6.7,15.2,.7,13.4,'black');b(-7.25,.7,-6.35,14.5,2.45,12.7,'dark');b(-7.36,3.15,-6.47,14.72,.32,12.94,'metal');
  b(-5.8,3.49,-2.6,4.32,1.85,5.53,'dark');b(-5.24,4.12,2.94,.86,.45,.12,'steel');b(-5.10,4.21,3.07,.55,.27,.16,'blue');
  b(.56,3.49,-3.62,5.54,.14,6.23,'black');b(.62,3.64,-3.57,.24,.39,6.09,'steel');b(5.82,3.64,-3.57,.24,.39,6.09,'steel');drive(1.42,3.66,-3.0);
  // Short external data cable: station port -> cable -> hard-drive connector.
- b(-5.08,4.17,3.24,.51,.35,.41,'dark');b(-4.97,4.21,3.65,.28,.21,1.22,'blue');b(-4.97,4.21,4.68,8.38,.21,.25,'blue');b(3.13,4.21,3.29,.28,.21,1.40,'blue');b(3.13,3.83,3.25,.28,.55,.25,'blue');b(2.55,3.76,2.37,1.32,.34,.98,'dark');
+ b(-5.08,4.17,3.24,.51,.35,.41,'dark');cable([[-4.825,3.64],[-4.825,4.31],[-4.78,4.54],[-4.63,4.70],[-4.38,4.79],[2.84,4.79],[3.08,4.72],[3.22,4.57],[3.27,4.34],[3.27,3.28]],4.305);b(3.13,3.83,3.25,.28,.55,.25,'blue');b(2.55,3.76,2.37,1.32,.34,.98,'dark');
  b(-6.43,1.26,6.36,6.27,1.28,.13,'black');b(-6.18,1.46,6.50,5.70,.87,.06,'glass');for(let j=0;j<7;j++)b(-5.91+j*.72,1.71,6.57,.49,.21,.038,'blue');b(5.38,1.52,6.38,.68,.63,.18,'led');
 }
 function compiler(){
@@ -304,15 +318,80 @@ add(process,'deepslate-silicon-ore','深层硅矿石','深色基底和露出的�
 add(process,'code-packet','系统代码包（通用外形）','编号变体共用外形，蓝标为普通版。',mediaModel,false);
 add(process,'server-code-packet','服务器代码包（通用外形）','编号变体共用外形，紫标为服务器版。',mediaModel,true);
 const refs={"ram_1gb":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN0AAABbCAYAAAD3LYDfAAAFZUlEQVR42u2d32sUVxTHzx32yRItiG0itIWU2trtQ/2BGqUgSI1/QTAs5KUBoSAUBP+HQqBQEARL34X+AQUf+iJWQc1LKfhQ8QdYYx5UaF82nTt9yE6ymzmTmb2zc7OZ+5mnD5OZ2e+c3HPP2XNm5xop2A5e+CIxxoi1VowxAsPw9vzi1z/Mdj5l8hwN48FwddYccGDH1GybqAbDNTtfhMPBcP08NdtOUl9rbYY8IzbuHViCp/+ZDMp4TyZeZeww/e9kUAPnycSrzHj46O2BoBzorz1/l/aRrTwQ6Q7O8h0OhmuPdufXo11LRMTauPfH8ry6uhKW8T7O2uHlyxdhDZx3bGY8rK6uhOVAe42Tv6S8EemM9IXCkiwiEsfxRshsOmt2COXeU9bGQ0hjQESG8pG8MRNNfv15IsZIbK2IMVKaAzO2aofAJh51PAQ28QzlIwpPnW8nkXuolb7QGQJrdogDs4M2HiQwO1RPUyPXcEl6SXpJeunGkavnx7Ht9dZNEKzZIZR7T1kbDyGNgTgeTYbnnF4GN8srdghullfGQ3AZz0jSS8cLYGwmHiYeN46c89PQigiaHUIrImjjIbSCWsXvc0aMRM7lT0rFtE1omzhx5Or54aWXWhEhtPRSK6iFll5Wj5rO6SWlYtomtE0c00v36mVopWKtiBBa20QrqIXWNtnB6iVPIvBUDk/leK5ekl6SXpJeOqeXbp5PEYEiAgU1N46cy5+Uimmb0DZxYtJL0kvSy91Svezn+c6CzHcWBvbPXezIfGdh4Pj5zoLMXezsqnPLclPuVzu3LDflfrVzR8kt5wu0J7L72xPZ4z/b04xzNW7y/Wrnatzk+9XOHQW/d/aQ+uq9uW/ulr6Yuf/9+r5jVzf2t5aXxFor9tjVTQ9fXhJjjKx9eWXXnFvWkE25X+3c0jN4Q+5XO9fFyW7+dFL3l/fPfqq+CWxu8S5vcoLhCvzLz6eHSy9XHi9jPBiugaO80iZGguFqnNc6aOW+kRbj7RjfuHIms39x6XZm/6Uffpfr351Sr9N//OLSbWy7Eyz6G5+jOp8xg+GwOe+nPRgJhr1ylNs5x0gwPLr0UgbSS4wEw16rlxgDhn2nlxgDhr1yVOf7/WA4ZM77xQLpJQx7ZnPgq0/UZy/Pzd7ASDBcgX+7dWnIVXswHgxX4/xVezASDHuuXta3+B0Mh805LynaPzOdYCQYHoOf9sAwXA/THIdh383xUayhDMOwhzXHYRj2vOY4DMPeV+2BYdjvmuMwDHtecxyGYb9rjsMw7HnNcRiGd3DVHhiGqV7CMNVLGIYrrjkOw7DvNcdhGPa75jgMw1QvYZjqJQzD6mvV+XILw35/2kOuDcNemfQShn2nl28ePDOUcmHYD7++/9REIkLoh2FPLCISiQhfbmHYE4tIz/VEZN/RD3jpLAzXyG8fPjcbkW7d+wj9MFwnb/pa37bvCNEOhuvgNw+fGdXpcD4YHnFKufw842Oq0/Vv7x79MDHGyJ8/nij8kEPf3hFjjDy6NlMo6vDle2KtlUfXZgqFH758T9CAhnHUUBTVtK1V5HTpBeL4eFLWq7vd44WR8vWDp73rnkzKhmY0oGHcNLhsrbIHxrEttbB5emyRMdKt210rnK3QgIZx1VCr03W7//U+MO09ZHnzBpPcY1LuP3a7a6a9DTSgYRw11B7pmDHRgAbrL9LFdoiZwg4xW60NMVuhAQ1jpqHm9JIZEw1o2Kqh5vSSfB8NaNiqgeolGtDQqOol+T4a0ED1Eg1oaHb1kn8IGtBAcxwNaKA5zoyJBtJLmuNoQAPNcWZMNNAcpzmOBjTQHGfWRgPVS/J9NKBhVNXL/wGdyeVwxKRoMQAAAABJRU5ErkJggg==","ram_4gb":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN0AAABbCAYAAAD3LYDfAAAFfElEQVR42u2dwYscRRSH32vmFJnsEonuBlRYMRrHiyFE9iDkYlbi2eC6mFO8CLmJ+i9obkJOoiCsCSt4FPMXCAsmXiSQg5BkISYZZDdBLxO7xkNmZmfT1dvVNdO1Xb1fnz56u3t/VfWq3utX01UqBceRd9/oq6oYY0RVBYbh3fnu1T90tz6leR2NyoPhydnWAXecmF/q4NVguOLOl9DhYLh6nl/q9Id9rbXt8lRMOrjQgRf+mYuq0LfaDzJleenh4aga8Fb7QaYtFv6di8oA/zzwVyNtyYV3eLojS7zDwXDl3u70E2/XEhExJh380Z273ftxFfoZkylLt3s/rgZ8OdsW9+7djcsAD2ojbcmVR55OZcwVOrKISJqmI5dZd7aVJSb9O14BxsoSk34RaawtubKISDL3zut9UZXUGBFVcebIDNZalsgM1toWkRlsY23JkedPd/qJv6uVMdcZA9vKEpP+NKct0sjaoqm25M6Jj4skvCS8JLz0Cy9VVBLf3p6mZjC3rlGwrSwx6Rexe7WY9KepaawtlWHv8DK6EdZSluhGWEtbROetG2pL5cJLzwdgsBgsg59f30m849PYXuBtZYntBd7WFrElg5pqSyU48U5/km4n3c7UjRcnvr09vpDA9gIfW3hpSwbFFl4205bKsHd4SbqddDtTN57hpX/2MrZ0u+0FPrZ0uy0ZFFu6vZm2FCR7ya85+DUHvwwKnL0kvCS8JLz0Di/9ejsv8CSDSAb5ceKd/iTdTrqdqRsvJrwkvCS8DBxetqbxRe3yyjlRVbm8+v3o/NkPVkRVZe3K6uj65ZVzYoyRtSurQe91KcteaXO916Usdapz2737xZaKuOX9gE47e77Tzl7/2oH63Ftnba73xlbntnubaEtl+LlTR61L75358rzzw9qX/xZVlUfLh0bnZ9e2xBgjj5YPja6fXdsSVZXNszNB73WpjL3S5nqvS1nqVOe2e/eLLQ3558++sZ7X50+9al0J7MxX51nJCYYn4KtffFcuvOze2KDyYLgCTvJSm1QSDE/GeVMHrdwVaam8PeMf3r+YOf/hj59azxfxRz99Tt3uFYt9xeekqhWPYBjO+7SHSoLhoJzkzpxTSTA8vfBSdoSXVBIMB81eUhkwHDq8pDJgOCgnVS2oCcP7nfO+UiC8hOHArIfffsX628vFj9+jkmB4Al7/9peSu/ZQeTA8Gefv2kMlwXDg7GWZ5d5gGJ5449RnFxf6VBIM1+DTHhiGq2Emx2E49OT4JEuJwTAccM9xGIYD7zkOw3DwXXtgGA675zgMw4H3HIdhOOye4zAMB95zHIbhwHuOwzBM9hKGyV7CMDzFPcdhGA695zgMw2H3HIdhmOwlDJO9hGHYuqw6L7cwHPbTHmJtGA7KhJcwHDq83Lp2R0nlwnAY3vzttiYiguuH4UAsIpKICC+3MByIRWTQ9URk5vgLLDoLwxXyw+sbOvJ0T3ofrh+Gq+TtvjZ2zLyJt4PhKnjr+h21djo6HwxPOaT8fSPTx6ydbvyYPf5iX1XlxtcnC//J0U9+FVWVm5cWC0Udu7Auxhi5eWmxUPixC+uCBjTUUUORV7MdraJON3xAmp7ou/bqXu9EoafcvHZ78Ny3+q6uGQ1oqJsGn6PlemGaGqeNzYfXFlXG8Oj1HheOVmhAQ101VNrper3/Bv9wOPeQ5e0C9nOvGfL4tbs9czi3gQY01FFD5Z6OERMNaDDhPF1qSowUpsRo9bjEaIUGNNRMQ8XhJSMmGtDwtIaKw0vifTSg4WkNZC/RgIZGZS+J99GABrKXaEBDs7OXNAga0MDkOBrQwOQ4IyYaCC+ZHEcDGpgcZ8REA5PjTI6jAQ1MjjNqo4HsJfE+GtAwrezl/+q/B/EunfsHAAAAAElFTkSuQmCC","ram_16gb":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN0AAABbCAYAAAD3LYDfAAAE00lEQVR42u2dTWsTQRiA31lyEvwAEduCHgptrfGiLUoPggi1/oJqCLR3oT9AqAgV/4DQu9CDB4+CePEqCGovKinoQQtK8dAKnlJ310M+mjS73Z1JdmZsnz09xMn2yci777vvJDtKMo6R25dipZREUSRKKYFh+GD+8eqjOiimVFqgMXkw3D8nBWDXC8NzZbIaDBccfAEBB8PF8/BcOW7FWmkv5SmJwubAHDz6Z8iLD/T12E/ccHPqlpe7Mt3IHPdwMFx4trvVyHYlEZEoCpv/mJ9//dry4wOdULjh5tRNh9uZTklHKszJIiJhGLZTpivGDTfXbjosIhIMzV6MRSkJo0hEKcnNHkxAGIa44ebeTYOHb5XjwDzVSkfqdMm44ebaTY8D03RJKYIbbmYcmEZ+GEbNtXXllHHDzbWbLhuXl17U1yK44ebcTb+8NDyBN+keN9wcu+lyYFyfOr+hbTJuuLl20+TAuP3pSbrHDTfnbpocmEa+P+keN9zcuumycXnpy2Ilbri5dtMuL827l+7btyK44ebezVr30o9vBwhuuHngZql7SSmCG27G5aVZ5PuzWIkbbm7ddDkwbn960k3CDTfnbppMeYkbbv9L97KTK9UFqVQXul6fv1uVSnWha3yluiDzd6sDey9uuPnmlodLxicoH+99vXy8d/yFY8W/FzfcXLppcqn7Zm+vNVtbHs99socvGlxbHmu/vvKyMaa2PNYev/KyMf7T/dGBvBc33Hxz6+SJRxuJz0lRZ29MJD4JrPZgnCc5wXAffPHxF73ycn1jm8mD4QI4SGttMkkw3B+nLR2UUp9Iy+RZ56nF112vv3t6U6YWXxufc31ttn3O9bVZ5tk2S/ITn4Miv2MGw0eb037awyTBsFUOUlfOmSQYHlx5KV3lJZMEw1a7l0wGDNsuL5kMGLbKQZHP94Pho8xpv1igvIRhy6zOXB9L/O7l8+owkwTDffCdZ1uau/YweTDcH6fv2sMkwbDl7mVxm9/B8NHmlIcUnZ4ZjZkkGPbgpz0wDBfDLI7DsO3F8UHsoQzDsIU9x2EYtrznOAzD1nftgWHY7p7jMAxb3nMchmG7e47DMGx5z3EYhh3u2gPDMN1LGKZ7CcNwn3uOwzBse89xGIbt7jkOwzDdSximewnDcOJj1bm5hWG7P+2h1oZhq0x5CcO2y8ud998VrVwYtsPb776pQERI/TBsiUVEAhHh5haGLbGINENPRE5eOcdDZ2G4QP79YVO1M10j+kj9MFwk78Vax3HyMtkOhovgnQ/fVWLQEXwwPOCScn2zJ8YSg67zOHXlfKyUks9Prmb+kfF7b0QpJRurM5lSk0tvJYoi2VidyRSfXHorOODgo0NWVks6SllB1zpBGE7HeaO6Xp/OzJTb7781z3stzpuaccDBNweTo5R3YBhGuTY2b43NmozWUa/vZl6tcMDBV4dCg65e/9v8g621h17e+4Bx6pgWd4496JyttQ0ccPDRofBMxxUTBxwie5kujDSuFJHG1WpX42qFAw6eORRcXnLFxAGH/Q4Fl5fU+zjgsN+B7iUOOByq7iX1Pg440L3EAYfD3b3kPwQHHFgcxwEHFse5YuJAecniOA44sDjOFRMHFsdZHMcBBxbHuWrjQPeSeh8HHAbVvfwH52HyM52a/8wAAAAASUVORK5CYII=","ram_64gb":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN0AAABbCAYAAAD3LYDfAAAFeElEQVR42u2dz2sbRxTH31t0SnFTKKF2oA249EeqUrAJLT4UAmnjHgotFEKMwFdDS/6C/gG9F0IDvhVyKiQHXwou+FYIJE4OppBDIYkhdeJDEmgvSnfUgyVZys5qV7Pa52n02dMHeXbnq688896+kXZUCo6TX3zYUVVxzomqCgzDo/nhrzs6akxp3kDDPBiuzr4BOPTC3HKTqAbDNQ++hAEHw/Xz3HKz0xtrjcOQp+LSbsMSPP/3rJnwezOPMxrm/5k1M+zezOOMD6eenTD70P489hf+R+Z/CA9FupPL3MPBcO3R7vxBtGuIiDiXdv9Ynvf3H9kJfzurYW/voZ1hr7iMD/v7j+w+tFcV/yPzP5T7kU5lIBSWZBGRNE37IbNO9mmw6LfHPh+s3ruI4H+E/oeyiEgy+/kHHVGV1DkRVSnNhm/aq8Hwn87rg+E/Hf5H6H8gz51vdpLwsCsDobNu9mlIDTX4fBBDDfgfn//hnISGS9Ib0kvSyzBOQmeBNHXdtXWtnX0aLPrtsc8Hq/eepg7/I/S/Cgenl6YznUeD6Uzn8cE00uB/dP5XSy8DL8A/HYN+mv2vwklwfmp5I+3TYHkj7fPBspCB//H5X4GT4PInJXOWLKbZ/wqchM4CtumN70baMr3xFTIs0xv8j83/KhycXlIyZ8limv2vlF6GVy8tS7a+G2nLkrmvkGFZMsf/2Pw/kuol38jgGzHT7f8RVC9Jb0gvSS+D08uwWYBCBoWMafa/CifB5U9K5ixZTLP/FZj0kvQS//8v1ctBXmmtykprdej1CxdbstJaHWq/0lqVCxdbQeeO4kn35Tt3FE+6L9+5+B+v/+NyI/gCzZns682ZbPv3j032XMu+fOda9uU7F//j8L8CN7Kl2QPeWrhe+mJX3M+iqrK1cK3/+rpeFeecbC1c67df16uiqvLbR7+Mfe4oDZPuy3fuKA2T7st3Lv7H638en93+2vucFH3j7HveJ4FtLV7nSU4wXIHP3flmvPRyZ28H82C4Bk7ySpuYBMPVOG/poJH7RFrMM+fl9a8K22yubchnV74sdc3NtY3+NTfXNvDZmsX/xOfE6vtmMDx9nPfTHkyCYVNOclfOMQmGJ5deylB6iUkwbFq9xAwYtk4vMQOGTTmxetYfDE8b5/16gfQSho1ZT3z6jve7lz+d+gGTYLgCf7f7/Zi79mAeDFfj/F17MAmGjauXNhvhwfD0cc5Dil5fmu9gEgxH8NMeGIbrYRbHYdh6cXzS+ynDMFzTnuMwDBvvOQ7DsPmuPTAM2+45DsOw8Z7jMAzb7jkOw7DxnuMwDB/hrj0wDFO9hGGqlzAMV9xzHIZh6z3HYRi23XMchmGqlzBM9RKGYe9j1bm5hWHbn/aQa8OwKZNewrB1evn01gOllAvDNvzk5n1NRITQD8NGLCKSiAg3tzBsxCLSHXoicnzxTR46C8M18rPtXe1HuoPRR+iH4Tr5cKwNHMcXiHYwXAc/3X6g3kHH4IPhCaeUt3czY8w76AaP1xbf6qiq/PHjx4WdvPvt76KqcvfyUqGo05duiHNO7l5eKhR++tINQQMaYtRQFNV8R6No0PUukKZnOmVHdbt9pjBSPrl1v3vdTzplQzMa0BCbhpCjUbZhmrpSG5v32haZ0Tva7eeFsxUa0BCrhloHXbv9b7fD3tpDlg/fYCe3TY8H2466Zm9tAw1oiFFD7ZGOGRMNaHB2kS51Y8wUbozZ6vkYsxUa0BCZhprTS2ZMNKDhRQ01p5fk+2hAw4saqF6iAQ0vVfWSfB8NaKB6iQY0vNzVSz4QNKCBxXE0oIHFcWZMNJBesjiOBjSwOM6MiQYWx1kcRwMaWBxn1kYD1UvyfTSgYVLVy/8ALtb1iZJOKOUAAAAASUVORK5CYII=","ram_256gb":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN0AAABbCAYAAAD3LYDfAAAE4UlEQVR42u2dz2sUSRTH32sGQcFVEDUR1oDgrx0vBlFyEIRljeBdDANBWEEQXPxPlhU8efCfEPS2twVRoyzLgocFNeCP9aALIjha1XtwZjJjutM9VdWVqeTTpw+dyne+qVD13rw306VSce07dyxXVbHWiqoKDMNr88t7f+laa0rLFhqTB8P+XLQAR25Mz7eJajDc8OLLWHAw3DxPz7fz/lprrYQ8FWt6A2vwgQ9TwUz9s+0V+ugnpe/CI5Fu3zzv4WC48Wh39mu0a4mIWGt6P6zPb9++CWfqO0Uf/aT0XXkQ6VSGQmFNFhExxgxCpg+jj35q+q4sIpJN/fRDLqpirBVRldoc6A8yxqCPfnr6jjx9tp1n7mFXhkKnL6OPfmr67py5hkvSD/RJL904c90FjLG93rp6M/rop6bvw87pZbB8WQR99JPT90svHQWChm/00U9M34cz5/w0UKi11qCPfnr6Hpw5lz8Dhm/00U9O34Mz110gbPhGH/209H3YOb0M2XxEH/3U9L3SS/fqZZhyrAj66Kenvy7Vy5B9C/TRT09/HaqXpB/ok146p5duu0DY5iP66Kel78OZc/kzYHUIffST0/dg0kv00U+lejnMC51FWegsjty/cLEjC53FkfELnUW5cLGDPvobSn9cbjkLtLevvt/evnr8kW31fhd99FPS9+E9Zw4VPnrv3+PnRVQl73+AdA3+xW4RVZXf9NPg/nXdKtZauaGfBuOv61ZRVfnVfqzURB/9VPTLeM/SncLFp3vPHC58Etib2fNeLwjDm52nntwdL7388/VrHp0Gww1wVlbaZJJg2I/LWget0ifSMnlReebW7coxy1d+lplbt2vdf3b5UqHms8uXmPNYLMVPfM5ifd4Mhjcfl321h0mC4aiclXbOmSQYDpdeykh6ySTBcNTqJZMBw7HTSyYDhqNyFutZfzC82bjs2wuklzAcmXX36YOFn738feYUkwTDHvzj8oMxT+1h8mDYj8tP7WGSYDhy9TLOQXgwvPm45CFFu+YO5EwSDE/AV3tgGG6GaY7DcOzmeOjzlGEYbujMcRiGI585DsNw9FN7YBiOe+Y4DMORzxyHYTjumeMwDEc+cxyG4XU8tQeGYaqXMEz1EoZhzzPHYRiOfeY4DMNxzxyHYZjqJQxTvYRhuPCx6ry5heG4X+0h14bhqEx6CcOx08v3j14opVwYjsPvHj7XTEQI/TAciUVEMhHhzS0MR2IR6S09Edkx+z0PnYXhBvm/pWUdRLqvq4/QD8NN8spaG7p2HCfawXAT/H7phRYuOhYfDAdOKR8vr1pjhYtu+No5uz9XVfn7xsnKFzl09Q9RVXl6c67S1NFr98VaK09vzlUaP3rtvuABD5PooSqqFV2tqkXXFzDmRF53VXe7Jyoj5btHz3u6p/K6oRkPeJg0Dy5Xq+5AY2ytg837Y6smo391u58rdys84GFSPTS66LrdL70X7PceVvPKH5iXjunz8Ni1NPu9DTzgYRI9NB7p2DHxgAcbL9IZO8ZOYcfYrT6PsVvhAQ8T5qHh9JIdEw94+NZDw+kl+T4e8PCtB6qXeMDDhqpeku/jAQ9UL/GAh41dveQfggc80BzHAx5ojrNj4oH0kuY4HvBAc5wdEw80x2mO4wEPNMfZtfFA9ZJ8Hw94CFW9/B+w2fKwMDfijQAAAABJRU5ErkJggg=="};
-const indices=[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]],lights=[.7,.88,.61,.77,.44,1.12];
+const indices=[[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]];
 function verts({x,y,z,w,h,d}){return [[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],[x,y,z+d],[x+w,y,z+d],[x+w,y+h,z+d],[x,y+h,z+d]]}
 function rgb(c){return palette[c].match(/../g).map(v=>parseInt(v,16)/255)}
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
-const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 c;uniform vec4 orbit;uniform vec3 frame;varying vec3 color;void main(){float u=p.x*orbit.x+p.z*orbit.y;float v=p.z*orbit.x-p.x*orbit.y;float y=p.y-frame.z;gl_Position=vec4(u*frame.x,(y*orbit.z-v*orbit.w)*frame.y,-(v*orbit.z+y*orbit.w)*0.032,1.0);color=c;}`));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 color;void main(){gl_FragColor=vec4(color,1.0);}`));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.clearDepth(1);gl.clearColor(.096,.137,.177,1);
-const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(const [name,offset] of [['p',0],['c',12]]){const a=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset)}
-const orb=gl.getUniformLocation(prog,'orbit'),frame=gl.getUniformLocation(prog,'frame');let count=0,zoom=1,extraFrame=[16,0];
-function update(){scene.length=0;models[model][2]();if(model>=4){const hh=Math.max(...scene.map(q=>q.y+q.h)),lo=Math.min(...scene.map(q=>q.y)),rad=Math.max(...scene.map(q=>Math.hypot(Math.max(Math.abs(q.x),Math.abs(q.x+q.w)),Math.max(Math.abs(q.z),Math.abs(q.z+q.d)),(hh-lo)/2)));extraFrame=[Math.max(3,rad*2.50),(hh+lo)/2]}const data=[];for(const box of scene){const points=box.points??verts(box),col=rgb(box.c);(box.faces??indices).forEach((face,i)=>{const A=points[face[0]],B=points[face[1]],C=points[face[2]],a=B.map((v,j)=>v-A[j]),b=C.map((v,j)=>v-A[j]);const [nx,ny,nz]=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];const m=Math.hypot(nx,ny,nz)||1;const light=box.faces ? .65+.43*Math.max(0,(-nx*.42+ny*.84+nz*.34)/m):lights[i];const shade=col.map(v=>Math.min(1,v*light));for(let k=1;k<face.length-1;k++)for(const at of [0,k,k+1])data.push(...points[face[at]],...shade)})}gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);count=data.length/6;draw()}
-function draw(){let r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const span=model>=4?extraFrame[0]:[36,23,24,23][model],s=2*Math.min(w,h)*zoom/span;gl.uniform4f(orb,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch));gl.uniform3f(frame,s/w,s/h,(model>=4?extraFrame[1]:[8,1,4.65,2.8][model]));gl.drawArrays(gl.TRIANGLES,0,count)}
+const prog=gl.createProgram();
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,`
+attribute vec3 p,n,c;attribute vec2 material;
+uniform vec4 orbit;uniform vec3 frame;uniform float perspective;uniform float offset;
+ varying mediump vec3 position,normal,color;varying mediump vec2 surface;varying mediump vec3 eye;
+vec3 rotate(vec3 a){float v=a.z*orbit.x-a.x*orbit.y;return vec3(a.x*orbit.x+a.z*orbit.y,a.y*orbit.z-v*orbit.w,v*orbit.z+a.y*orbit.w);}
+void main(){vec3 q=rotate(p-vec3(0.,frame.z,offset));float w=1.-q.z*perspective;
+ gl_Position=vec4(q.x*frame.x,q.y*frame.y,-q.z*.022,w);
+ position=p;normal=rotate(n);color=c;surface=material;eye=q;
+}`));
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`
+precision mediump float;
+ varying mediump vec3 position,normal,color,eye;varying mediump vec2 surface;uniform float grain;
+void main(){vec3 N=normalize(normal);vec3 V=normalize(vec3(0.,0.,28.)-eye);
+ vec3 K=normalize(vec3(-.55,.85,.70)),F=normalize(vec3(.74,.24,.55)),R=normalize(vec3(.23,.63,-.75));
+ float kd=max(0.,dot(N,K)),fd=max(0.,dot(N,F)),rd=max(0.,dot(N,R));
+ float rim=pow(1.-max(0.,dot(N,V)),2.5),metal=surface.x;
+ vec3 col=color*(.56+kd*.42)*vec3(1.04,1.01,.96)+color*fd*vec3(.13,.17,.23)+color*rd*vec3(.13,.19,.26);
+ float h=max(0.,dot(N,normalize(K+V)));float strip=pow(max(0.,dot(N,normalize(R+V))),12.);
+ col+=pow(h,mix(15.,38.,metal))*mix(.04,.28,metal)*mix(vec3(1.),color,.28);
+ col+=strip*mix(.020,.175,metal)*vec3(.66,.80,1.);
+ vec3 cell=mod(floor(position*94.),79.);float fleck=fract(dot(cell,vec3(.612,.391,.751))+cell.x*cell.y*.027)-.5;
+ float brushed=sin(position.z*180.+position.x*.45)*.5;
+ col*=1.+grain*(fleck*.04+brushed*.075*metal);
+ col+=rim*vec3(.028,.043,.065)*(.5+metal);
+ col=mix(col,color+vec3(.09,.12,.13),surface.y*.58);
+ gl_FragColor=vec4(clamp(col,0.,1.),1.);
+}`));
+gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.clearDepth(1);gl.clearColor(0,0,0,0);
+const metalNames=new Set(['metal','steel','copper','gold','wafer']);
+const attrs=[['p',3,0],['n',3,12],['c',3,24],['material',2,36]].map(([name,size,offset])=>[gl.getAttribLocation(prog,name),size,offset]);
+const buf=gl.createBuffer(),sliderBuf=gl.createBuffer();
+function bind(buffer){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);for(const [a,size,offset] of attrs){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,size,gl.FLOAT,false,44,offset)}}
+const orb=gl.getUniformLocation(prog,'orbit'),frame=gl.getUniformLocation(prog,'frame'),lens=gl.getUniformLocation(prog,'perspective'),origin=gl.getUniformLocation(prog,'offset'),detail=gl.getUniformLocation(prog,'grain');
+let count=0,sliderCount=0,zoom=1,extraFrame=[16,0],ortho=false;
+function upload(parts,buffer){
+ const data=[];for(const box of parts){const points=box.points??verts(box),col=rgb(box.c),metal=metalNames.has(box.c) ? .92 : box.c==='glass' ? .45 : .06,glow=box.c==='led'?1:0;
+  for(const face of box.faces??indices){const A=points[face[0]],B=points[face[1]],C=points[face[2]],a=B.map((v,j)=>v-A[j]),b=C.map((v,j)=>v-A[j]);
+   const N=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],m=Math.hypot(...N);
+   if(m<1e-9)continue;
+   const norm=N.map(v=>v/m);for(let k=1;k<face.length-1;k++)for(const at of [0,k,k+1])data.push(...points[face[at]],...norm,...col,metal,glow);
+  }
+ }
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return data.length/11;
+}
+function update(){
+ scene.length=0;models[model][2]();sliderCount=0;
+ if(model>=4){const hh=Math.max(...scene.map(q=>q.y+q.h)),lo=Math.min(...scene.map(q=>q.y));
+ const rad=Math.max(...scene.map(q=>Math.hypot(Math.max(Math.abs(q.x),Math.abs(q.x+q.w)),Math.max(Math.abs(q.z),Math.abs(q.z+q.d)),(hh-lo)/2)));extraFrame=[Math.max(3,rad*2.55),(hh+lo)/2];}
+ count=upload(scene,buf);
+ if(model===0&&slide){const i=slide.i,start=scene.length;
+  tray(-cartridge.w/2,1.48+(5-i)*2.20,7.97-cartridge.d,ramByBay[i],parts[i].sink,-1,disksByBay[i],true,parts[i]);
+  sliderCount=upload(scene.splice(start),sliderBuf);
+ }
+ draw();
+}
+function draw(){
+ const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2,Math.sqrt(1800000/Math.max(1,r.width*r.height))),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const span=model>=4?extraFrame[0]:[36,23,24,23][model],offset=slide&&model===0?slide.offset:0,scale=2*Math.min(w,h)*zoom/span;
+ const stageShift=offset*.39;
+ gl.uniform4f(orb,Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch));
+ gl.uniform3f(frame,scale/w,scale/h,model>=4?extraFrame[1]:[8,1,4.65,2.8][model]);
+ gl.uniform1f(lens,ortho||Math.abs(pitch)>1.56||model===0&&slide?0:.34/span);
+ gl.uniform1f(detail,Math.min(1,zoom*.65));
+ gl.uniform1f(origin,stageShift);bind(buf);gl.drawArrays(gl.TRIANGLES,0,count);
+ if(sliderCount&&slide){gl.uniform1f(origin,stageShift-offset);bind(sliderBuf);gl.drawArrays(gl.TRIANGLES,0,sliderCount);}
+}
 function btn(root,name,fn){const e=document.createElement('button');e.textContent=name;e.onclick=fn;$(root).append(e);return e}
 const picks=models.slice(0,4).map(([name],i)=>btn('models',name,()=>{model=i;if(i===1)bay=-1;reset();refresh()}));
 const gallery=document.createElement('select');gallery.setAttribute('aria-label','零件与设备模型');
@@ -324,8 +403,9 @@ const reference=document.createElement('details');reference.style.margin='8px 0'
 const refImage=document.createElement('img');refImage.alt='原版 RAM 手绘贴图';refImage.style.cssText='width:min(100%,360px);display:block;margin-top:8px;image-rendering:auto';reference.append(refImage);tip.after(reference);
 function reset(){yaw=model>=4&&extra[model-4].ref?-.23:.52;pitch=model>=4&&extra[model-4].ref ? .18 : .46;setZoom(1,false)}
 let zoomText;
-function setZoom(value,redraw=true){zoom=Math.min(4,Math.max(.65,value));if(zoomText)zoomText.textContent=Math.round(zoom*100)+'%';if(redraw)draw()}
+function setZoom(value,redraw=true){zoom=Math.min(4,Math.max(.65,value));if(zoomText)zoomText.textContent=Math.round(zoom*100)+'%';if(redraw)queueDraw()}
 btn('views','−',()=>setZoom(zoom/1.25)).setAttribute('aria-label','缩小模型');
+const projection=btn('views','正交视图',()=>{ortho=!ortho;projection.textContent=ortho?'切回透视':'正交视图';projection.setAttribute('aria-pressed',ortho);draw()});
 zoomText=btn('views','100%',()=>setZoom(1));zoomText.setAttribute('aria-label','还原模型缩放');
 btn('views','＋',()=>setZoom(zoom*1.25)).setAttribute('aria-label','放大模型');
 btn('views','默认俯视',()=>{reset();draw()});btn('views','正面',()=>{yaw=0;pitch=0;draw()});btn('views','背面',()=>{yaw=Math.PI;pitch=0;draw()});btn('views','导出 OBJ / MTL',exportModel);
@@ -340,7 +420,7 @@ function animateBay(i){
   const t=Math.min(1,(ms-start)/950),ease=t*t*(3-2*t);
   motion.offset=travel*(inserting?1-ease:ease);
   if(t>=1){installed[i]=inserting;slide=null;refresh();return;}
-  if(model===0)update();
+  if(model===0)draw();
   requestAnimationFrame(advance);
  }
  requestAnimationFrame(advance);
@@ -373,11 +453,13 @@ function refresh(){const [name,desc]=models[model];gallery.disabled=!!slide;gall
  for(const el of [...picks,baySelect,inspect])el.disabled=!!slide||(el===inspect&&!available);
  picks.forEach((v,i)=>v.setAttribute('aria-pressed',i===model));slots.forEach((v,i)=>{v.disabled=!!slide;v.textContent='仓 '+(i+1)+' · '+(slide?.i===i?(slide.inserting?'插入中':'拔出中'):installed[i]?'已装':'空')+(model===0&&bay===i?' · 当前':'');v.setAttribute('aria-pressed',installed[i])});
  $('status').textContent=model===0?'点空仓沿导轨插入，再点同一仓拔出。点「查看模块」后可拆盖装配。':model===1?'拆盖 → 装入 CPU → 涂硅脂（每次 10 点）→ 装散热器。点 A1～D2 可定位内存槽。':'单指旋转、双指缩放；可一键切换正面或背面。';update()}
+let drawPending=false;
+function queueDraw(){if(drawPending)return;drawPending=true;requestAnimationFrame(()=>{drawPending=false;draw()})}
 const pointers=new Map();let pinch=null;
 function separation(){const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 function startPinch(){pinch=pointers.size===2?{distance:Math.max(1,separation()),zoom}:null}
 cv.onpointerdown=e=>{if(pointers.size>=2||(e.pointerType==='mouse'&&e.button!==0))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);startPinch()};
-cv.onpointermove=e=>{const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch){setZoom(pinch.zoom*separation()/pinch.distance);return}yaw+=(e.clientX-old.x)*.012;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-old.y)*.012));draw()};
+cv.onpointermove=e=>{const old=pointers.get(e.pointerId);if(!old)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch){setZoom(pinch.zoom*separation()/pinch.distance);return}yaw+=(e.clientX-old.x)*.012;pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+(e.clientY-old.y)*.012));queueDraw()};
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{if(pointers.delete(e.pointerId))startPinch()};
 cv.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?120:1);setZoom(zoom*Math.exp(-Math.max(-120,Math.min(120,dy))*.003))},{passive:false});
 function save(name,data){const u=URL.createObjectURL(new Blob([data],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2500)}
