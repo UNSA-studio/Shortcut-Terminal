@@ -9,6 +9,9 @@ import unsa.st.com.item.TerminalPanelItem;
 public class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ShortcutTerminal.MODID);
 
+    public static final DeferredItem<Item> MACHINE_CASING = ITEMS.register("machine_casing",
+            () -> new Item(new Item.Properties()));
+
     // ===== Tier 0: raw starting materials =====
     /** Raw silicon chunk, base of all electronics. */
     public static final DeferredItem<Item> RAW_SILICON = ITEMS.register("raw_silicon",

@@ -28,6 +28,8 @@ public class LithographyMachineBlockEntity extends BaseContainerBlockEntity {
     private final Random random = new Random();
     private int targetLevel, progress, fuelBatches;
     private boolean working;
+    private static final int CASINGS_REQUIRED = 8;
+    private int installedCasings;
     public final ContainerData data = new ContainerData() {
         @Override public int get(int i) { return switch (i) {
             case 0 -> progress; case 1 -> targetLevel; case 2 -> fuelBatches;
@@ -43,13 +45,31 @@ public class LithographyMachineBlockEntity extends BaseContainerBlockEntity {
         for (int i = 1; i <= 9; i++) if (stack.is(ModItems.LITHO_MASKS.get(i).get())) return i;
         return 0;
     }
-    public boolean isFormed() {
-        if (level == null) return false;
+    public int casingCount() {
+        // Older saves may still have casing blocks around the controller.
+        if (installedCasings == CASINGS_REQUIRED || level == null) return installedCasings;
+        int total = installedCasings;
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
             if (x == 0 && z == 0) continue;
-            if (!(level.getBlockState(worldPosition.offset(x, 0, z)).getBlock() instanceof MachineCasingBlock)) return false;
+            BlockPos part = worldPosition.offset(x, 0, z);
+            if (level.hasChunkAt(part) && level.getBlockState(part).getBlock() instanceof MachineCasingBlock) total++;
         }
+        return Math.min(CASINGS_REQUIRED, total);
+    }
+    public boolean isFormed() { return casingCount() == CASINGS_REQUIRED; }
+    public boolean installCasing(ItemStack stack, boolean creative) {
+        if (level == null || level.isClientSide || !stack.is(ModItems.MACHINE_CASING.get()) || isFormed()) return false;
+        installedCasings++;
+        if (!creative) stack.shrink(1);
+        setChanged();
         return true;
+    }
+    public ItemStack takeInstalledCasings() {
+        if (installedCasings == 0) return ItemStack.EMPTY;
+        ItemStack stack = new ItemStack(ModItems.MACHINE_CASING.get(), installedCasings);
+        installedCasings = 0;
+        setChanged();
+        return stack;
     }
     private boolean outputsEmpty() {
         for (int i = 3; i < SIZE; i++) if (!items.get(i).isEmpty()) return false;
@@ -124,12 +144,14 @@ public class LithographyMachineBlockEntity extends BaseContainerBlockEntity {
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         net.minecraft.world.ContainerHelper.saveAllItems(tag, items, registries);
+        tag.putInt("InstalledCasings", installedCasings);
         tag.putInt("Progress", progress); tag.putInt("TargetLevel", targetLevel);
         tag.putInt("FuelBatches", fuelBatches); tag.putBoolean("Working", working);
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         net.minecraft.world.ContainerHelper.loadAllItems(tag, items, registries);
+        installedCasings = Math.max(0, Math.min(CASINGS_REQUIRED, tag.getInt("InstalledCasings")));
         progress = Math.max(0, Math.min(processTicks(), tag.getInt("Progress")));
         targetLevel = Math.max(0, Math.min(9, tag.getInt("TargetLevel")));
         fuelBatches = Math.max(0, Math.min(2, tag.getInt("FuelBatches")));

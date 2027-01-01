@@ -79,7 +79,18 @@ public class GuiRegressionGameTests {
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
             if (x != 0 || z != 0) h.setBlock(POS.offset(x, 0, z), ModBlocks.MACHINE_CASING.get());
         }
-        h.assertTrue(machine.isFormed(), "3x3 machine should form");
+        h.assertTrue(machine.isFormed(), "Legacy 3x3 machine should still form");
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
+            if (x != 0 || z != 0) h.setBlock(POS.offset(x, 0, z), net.minecraft.world.level.block.Blocks.AIR);
+        }
+        ItemStack casings = new ItemStack(ModItems.MACHINE_CASING.get(), 9);
+        for (int i = 0; i < 8; i++) {
+            h.assertFalse(machine.isFormed(), "Incomplete machine must stay inactive");
+            h.assertTrue(machine.installCasing(casings, false), "Should accept one casing");
+        }
+        h.assertTrue(machine.isFormed(), "Eight installed items should form the machine");
+        h.assertFalse(machine.installCasing(casings, false), "A completed machine must reject extra casings");
+        h.assertTrue(casings.getCount() == 1, "Exactly eight casings should be consumed");
         machine.setItem(0, new ItemStack(ModItems.LOGIC_WAFER.get(), 3));
         machine.setItem(1, new ItemStack(ModItems.LITHO_MASKS.get(9).get()));
         machine.setItem(2, new ItemStack(ModItems.POWER_COIL.get()));

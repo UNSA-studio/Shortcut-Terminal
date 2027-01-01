@@ -128,3 +128,7 @@ python3 tools/test_rack_vm.py
 ### Server thermal protection
 
 Running jobs add heat to the shared rack. Install a crafted Server Heatsink via the rack screen to dissipate it. An overheat trip disables jobs and redstone output and stays latched after the rack cools. High-load trips can damage the controller; after cooling, use Repair with an Advanced Circuit. Then press Cold boot to start a ten-minute real-time deep self-test. Jobs preserve their checkpoints; invalid saved cursors or caches larger than the installed hardware are paused after POST. The trip, damage and wall-clock POST deadline persist in the world save. Background heat processing does not keep chunks loaded.
+
+### 光刻机外壳
+
+机器外壳是不能直接放置的物品。手持外壳右键光刻机控制器，每次安装一件；装满八件即可使用。拆除控制器会取回已安装的外壳。旧存档中围绕控制器放好的外壳方块仍然有效。

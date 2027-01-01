@@ -56,9 +56,6 @@ public class ModBlocks {
     public static final DeferredItem<BlockItem> LITHOGRAPHY_MACHINE_ITEM =
             BLOCK_ITEMS.register("lithography_machine",
                     () -> new BlockItem(LITHOGRAPHY_MACHINE.get(), new Item.Properties()));
-    public static final DeferredItem<BlockItem> MACHINE_CASING_ITEM =
-            BLOCK_ITEMS.register("machine_casing",
-                    () -> new BlockItem(MACHINE_CASING.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> SILICON_ORE_ITEM =
             BLOCK_ITEMS.register("silicon_ore",
                     () -> new BlockItem(SILICON_ORE.get(), new Item.Properties()));

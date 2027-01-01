@@ -1,3 +1,4 @@
 {
-  "parent": "shortcutterminal:block/machine_casing"
+  "parent": "minecraft:item/generated",
+  "textures": {"layer0": "shortcutterminal:item/machine_casing"}
 }

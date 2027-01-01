@@ -31,6 +31,8 @@
   "item.shortcutterminal.processor_l9": "Processor L9",
   "item.shortcutterminal.lithography_mask_l9": "Lithography Mask L9",
   "block.shortcutterminal.lithography_machine": "Lithography Machine",
+  "st.lithography.casings": "Lithography casings: %s/8",
+  "item.shortcutterminal.machine_casing": "Machine Casing",
   "block.shortcutterminal.machine_casing": "Machine Casing",
   "item.shortcutterminal.terminal_motherboard": "Terminal Motherboard",
   "item.shortcutterminal.ram_1gb": "RAM Module 1 GB",

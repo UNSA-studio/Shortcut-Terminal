@@ -38,7 +38,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.DISPLAY_SCREEN.get());
                         output.accept(ModItems.POWER_COIL.get());
                         // Lithography machine (BlockItem forms - block.asItem() is AIR without them)
-                        output.accept(ModBlocks.MACHINE_CASING_ITEM.get());
+                        output.accept(ModItems.MACHINE_CASING.get());
                         output.accept(ModBlocks.LITHOGRAPHY_MACHINE_ITEM.get());
                         output.accept(ModBlocks.ASSEMBLY_BENCH_ITEM.get());
                         output.accept(ModItems.IRON_SHELL.get());
