@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 import unsa.st.com.registry.ModBlockEntities;
 
 /**
- * 光刻机控制器：使用 8 个外壳物品装配；兼容旧存档的 3×3 外壳。
+ * 光刻机控制器：在合成时使用机器外壳，放置后可直接使用。
  * 加工 20s/批，消耗 1 逻辑晶圆 + 电源线圈能量，按掩膜等级掷良品率。
  */
 public class LithographyMachineBlock extends BaseEntityBlock {
@@ -55,14 +55,6 @@ public class LithographyMachineBlock extends BaseEntityBlock {
     protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack,
             BlockState state, Level level, BlockPos pos, Player player,
             net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
-        if (stack.is(unsa.st.com.registry.ModItems.MACHINE_CASING.get())) {
-            if (!level.isClientSide && level.getBlockEntity(pos) instanceof LithographyMachineBlockEntity machine) {
-                machine.installCasing(stack, player.isCreative());
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
-                        "st.lithography.casings", machine.casingCount()), true);
-            }
-            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
         useWithoutItem(state, level, pos, player, hit);
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }

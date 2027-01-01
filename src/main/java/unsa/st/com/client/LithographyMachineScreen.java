@@ -20,10 +20,10 @@ public class LithographyMachineScreen extends MachineScreen<LithographyMachineMe
         for (int i = 0; i < 3; i++)
             text(g, Component.translatable(emptySlotKey(i)), leftPos + 12 + i * 32, topPos + 27, 30, 0xFFB8CEDB);
         text(g, Component.translatable("gui.shortcutterminal.output"), leftPos + 129, topPos + 27, 70, 0xFFB8CEDB);
-        String status = !menu.isFormed() ? "structure" : menu.isWorking() ? "running"
+        String status = menu.isWorking() ? "running"
                 : menu.outputBlocked() ? "collect" : "idle";
         text(g, Component.translatable("gui.shortcutterminal.litho." + status), leftPos + 10, topPos + 64, imageWidth - 20,
-                menu.isFormed() ? 0xFF9EDDDD : 0xFFFFCC77);
+                0xFF9EDDDD);
         int percent = Math.min(100, menu.getProgress() * 100 / LithographyMachineBlockEntity.processTicks());
         g.fill(leftPos + 12, topPos + 79, leftPos + imageWidth - 12, topPos + 87, 0xFF111923);
         g.fill(leftPos + 12, topPos + 79, leftPos + 12 + (imageWidth - 24) * percent / 100, topPos + 87, 0xFF4EB8BA);

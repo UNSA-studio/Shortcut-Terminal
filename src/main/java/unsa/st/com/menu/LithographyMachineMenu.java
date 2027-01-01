@@ -51,7 +51,6 @@ public class LithographyMachineMenu extends AbstractContainerMenu {
     public int getProgress() { return data.get(0); }
     public int getTargetLevel() { return data.get(1); }
     public int getFuelBatches() { return data.get(2); }
-    public boolean isFormed() { return data.get(3) != 0; }
     public boolean isWorking() { return data.get(4) != 0; }
     public boolean outputBlocked() { for (int i = 3; i < 6; i++) if (!inventory.getItem(i).isEmpty()) return true; return false; }
     @Override public ItemStack quickMoveStack(Player player, int index) {

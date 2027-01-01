@@ -76,27 +76,12 @@ public class GuiRegressionGameTests {
     public static void lithographyFuelOutputAndLocking(GameTestHelper h) {
         h.setBlock(POS, ModBlocks.LITHOGRAPHY_MACHINE.get());
         LithographyMachineBlockEntity machine = h.getBlockEntity(POS);
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
-            if (x != 0 || z != 0) h.setBlock(POS.offset(x, 0, z), ModBlocks.MACHINE_CASING.get());
-        }
-        h.assertTrue(machine.isFormed(), "Legacy 3x3 machine should still form");
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
-            if (x != 0 || z != 0) h.setBlock(POS.offset(x, 0, z), net.minecraft.world.level.block.Blocks.AIR);
-        }
-        ItemStack casings = new ItemStack(ModItems.MACHINE_CASING.get(), 9);
-        for (int i = 0; i < 8; i++) {
-            h.assertFalse(machine.isFormed(), "Incomplete machine must stay inactive");
-            h.assertTrue(machine.installCasing(casings, false), "Should accept one casing");
-        }
-        h.assertTrue(machine.isFormed(), "Eight installed items should form the machine");
-        h.assertFalse(machine.installCasing(casings, false), "A completed machine must reject extra casings");
-        h.assertTrue(casings.getCount() == 1, "Exactly eight casings should be consumed");
         machine.setItem(0, new ItemStack(ModItems.LOGIC_WAFER.get(), 3));
         machine.setItem(1, new ItemStack(ModItems.LITHO_MASKS.get(9).get()));
         machine.setItem(2, new ItemStack(ModItems.POWER_COIL.get()));
         BlockPos real = h.absolutePos(POS);
         machine.serverTick(h.getLevel(), real);
-        h.assertTrue(machine.isWorking(), "Valid inputs must start processing");
+        h.assertTrue(machine.isWorking(), "A crafted machine must start with valid inputs and no additional casings");
         h.assertFalse(machine.canPlaceItem(1, new ItemStack(ModItems.LITHO_MASKS.get(1).get())), "Working mask slot must be locked");
         for (int i = 1; i < 400; i++) machine.serverTick(h.getLevel(), real);
         int output = 0; for (int i = 3; i < 6; i++) output += machine.getItem(i).getCount();
